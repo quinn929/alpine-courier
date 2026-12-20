@@ -29,6 +29,7 @@ uniform vec3 uMid;
 uniform vec3 uHorizon;
 uniform vec3 uLow;
 uniform vec3 uSunColor;
+uniform vec3 uGlowColor;
 uniform vec3 uSunDir;
 uniform float uNight;
 varying vec3 vDir;
@@ -40,16 +41,16 @@ void main() {
   sky = mix(sky, uZenith, smoothstep(0.2, 0.9, h));
   sky = mix(sky, uLow, smoothstep(0.1, -0.2, h));
 
-  // The sun: a hard disc, a warm corona and a wide veil across the haze.
+  // The sun: a hot core, an amber corona and a wide warm veil across the haze.
   float d = max(dot(dir, normalize(uSunDir)), 0.0);
-  sky += uSunColor * pow(d, 900.0) * 1.5;
-  sky += uSunColor * pow(d, 34.0) * 0.34;
-  sky += uSunColor * pow(d, 5.0) * 0.09;
-  sky += uSunColor * pow(d, 1.6) * 0.022;
+  sky += uSunColor * pow(d, 900.0) * 1.6;
+  sky += uGlowColor * pow(d, 34.0) * 0.5;
+  sky += uGlowColor * pow(d, 5.0) * 0.14;
+  sky += uGlowColor * pow(d, 1.6) * 0.03;
 
   // A band of warm light lying along the horizon under the sun.
   float band = exp(-pow((h - 0.015) * 26.0, 2.0)) * pow(max(dot(normalize(vec3(dir.x, 0.0, dir.z)), normalize(vec3(uSunDir.x, 0.0, uSunDir.z))), 0.0), 3.0);
-  sky += vec3(0.95, 0.55, 0.3) * band * 0.22 * (1.0 - uNight * 0.86);
+  sky += vec3(1.0, 0.5, 0.24) * band * 0.26 * (1.0 - uNight * 0.86);
 
   // Night: keep a little moon-blue in the gradient rather than going black.
   sky = mix(sky, vec3(0.015, 0.028, 0.06), uNight * 0.86);
@@ -167,6 +168,7 @@ export function buildSky(scene, renderer) {
     uHorizon: { value: new THREE.Color(COLORS.skyHorizon) },
     uLow: { value: new THREE.Color(COLORS.skyLow) },
     uSunColor: { value: new THREE.Color(COLORS.sun) },
+    uGlowColor: { value: new THREE.Color('#ff9a4a') },
     uSunDir: { value: sunDirection() },
     uNight: { value: 0 },
   };

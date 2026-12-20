@@ -590,7 +590,7 @@ function drawComplete(ctx, view) {
     const row = Math.floor(index / 3);
     const cx = x + 120 + col * 200;
     const cy = y + 282 + row * 62;
-    label(ctx, name, cx, cy, 11, HUD.dim, 'left', '800', 2);
+    label(ctx, name, cx, cy, 12, 'rgba(168, 236, 255, 0.82)', 'left', '800', 2);
     ctx.save();
     ctx.font = font(30, '700');
     ctx.textAlign = 'left';
