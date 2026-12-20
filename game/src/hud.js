@@ -150,7 +150,8 @@ function headingTape(ctx, headingDeg, wide = true) {
   ctx.fill();
   ctx.restore();
   glassPanel(ctx, cx - 54, y + height + 6, 108, 30, 0.72);
-  strongText(ctx, `${String(Math.round(((headingDeg % 360) + 360) % 360)).padStart(3, '0')}°`, cx, y + height + 22, 20, HUD.ice, 'center', '700');
+  strongText(ctx, `${String(Math.round(((headingDeg % 360) + 360) % 360)).padStart(3, '0')}°`, cx, y + height + 22, 22, HUD.ice, 'center', '700');
+  label(ctx, 'HDG', cx - width / 2 - 8, y + height + 21, 15, HUD.cyan, 'right', '800', 2.5);
 }
 
 function attitude(ctx, cx, cy, w, h, pitch, bank, slip) {
@@ -260,9 +261,9 @@ function readoutStack(ctx, side, flight, extra) {
   const value = side === 'left' ? Math.round(flight.speed * 1.94384) : Math.round(flight.altitude * 3.28084);
   const unit = side === 'left' ? 'KT' : 'FT';
   glassPanel(ctx, side === 'left' ? x : x - 214, y - 30, 214, side === 'left' ? 104 : 116, 0.62);
-  label(ctx, labelText, side === 'left' ? x + 16 : x - 16, y - 8, 13, HUD.dim, align, '800', 3);
+  label(ctx, labelText, side === 'left' ? x + 16 : x - 16, y - 10, 16, HUD.cyan, align, '800', 3);
   strongText(ctx, String(value), side === 'left' ? x + 14 : x - 14, y + 30, 58, HUD.ice, align, '700');
-  label(ctx, unit, side === 'left' ? x + 170 : x - 170, y + 32, 16, HUD.dim, align, '700', 2);
+  label(ctx, unit, side === 'left' ? x + 170 : x - 170, y + 32, 18, 'rgba(168, 236, 255, 0.78)', align, '800', 2);
 
   if (side === 'left') {
     bar(ctx, x + 16, y + 62, 160, 10, flight.throttle, HUD.amber);
@@ -463,7 +464,7 @@ function routeMap(ctx, map) {
   const x = W - 30 - w;
   const y = 354;
   glassPanel(ctx, x, y, w, h, 0.55);
-  label(ctx, 'RUTE MAP', x + 12, y + 16, 11, HUD.dim, 'left', '800', 2.5);
+  label(ctx, 'ROUTE MAP', x + 12, y + 16, 11, HUD.dim, 'left', '800', 2.5);
   label(ctx, 'N ▲', x + w - 12, y + 16, 11, HUD.cyan, 'right', '800', 1);
   const faceX = x + 6;
   const faceY = y + 26;
@@ -695,13 +696,15 @@ function stars(ctx, cx, y, grade, color) {
 }
 
 function drawComplete(ctx, view) {
-  ctx.fillStyle = 'rgba(3, 9, 16, 0.55)';
+  // The panel sits on the right so the aeroplane parked on the strip stays in frame on the left.
+  ctx.fillStyle = 'rgba(3, 9, 16, 0.36)';
   ctx.fillRect(0, 0, W, H);
-  const x = 226;
-  const y = 116;
+  const x = 420;
+  const y = 112;
   const w = 828;
-  const h = 468;
-  glassPanel(ctx, x, y, w, h, 0.86);
+  const h = 476;
+  const mid = x + w / 2;
+  glassPanel(ctx, x, y, w, h, 0.88);
   ctx.save();
   ctx.strokeStyle = 'rgba(255, 196, 107, 0.5)';
   ctx.lineWidth = 2;
@@ -712,13 +715,13 @@ function drawComplete(ctx, view) {
   ctx.restore();
 
   const result = view.result;
-  label(ctx, `SORTIE ${result.code}  ·  ${result.name}`, W / 2, y + 40, 13, HUD.amber, 'center', '800', 3);
-  glowText(ctx, 'SAFE TOUCHDOWN', W / 2, y + 92, 66, HUD.gold, 'center', '800', 24);
-  label(ctx, result.summary, W / 2, y + 132, 15, 'rgba(232, 251, 255, 0.8)', 'center', '500', 0.5);
+  label(ctx, `SORTIE ${result.code}  ·  ${result.name}`, mid, y + 40, 13, HUD.amber, 'center', '800', 3);
+  glowText(ctx, 'SAFE TOUCHDOWN', mid, y + 92, 64, HUD.gold, 'center', '800', 24);
+  label(ctx, result.summary, mid, y + 132, 15, 'rgba(232, 251, 255, 0.85)', 'center', '500', 0.5);
 
-  stars(ctx, W / 2, y + 186, result.grade, HUD.gold);
-  glassPanel(ctx, W / 2 - 44, y + 208, 88, 34, 0.5);
-  glowText(ctx, `${result.grade}-GRADE`, W / 2, y + 226, 15, HUD.gold, 'center', '800', 8);
+  stars(ctx, mid, y + 186, result.grade, HUD.gold);
+  glassPanel(ctx, mid - 44, y + 208, 88, 34, 0.5);
+  glowText(ctx, `${result.grade}-GRADE`, mid, y + 226, 15, HUD.gold, 'center', '800', 8);
 
   const cols = [
     ['TOUCHDOWN', `${Math.round(result.fpm)} FPM`],
@@ -756,7 +759,7 @@ function drawComplete(ctx, view) {
   ctx.restore();
   label(ctx, result.dropLine, x + w - 224, y + 360, 12, HUD.cyan, 'left', '600', 0.5);
 
-  label(ctx, 'R  FLY AGAIN      N  NEXT SORTIE      1–5  MISSION SELECT', W / 2, y + h - 34, 14, 'rgba(232, 251, 255, 0.85)', 'center', '700', 1.5);
+  label(ctx, 'R  FLY AGAIN      N  NEXT SORTIE      1–5  MISSION SELECT', mid, y + h - 30, 14, 'rgba(232, 251, 255, 0.85)', 'center', '700', 1.5);
 }
 
 function drawCrash(ctx, view) {
@@ -837,6 +840,17 @@ export function createHud(canvas) {
       }
 
       vignette(ctx);
+      // The touchdown and crash cards own the screen: only the warm bloom stays behind them.
+      if (view.mode === 'complete') {
+        sunBloom(ctx, view.sunScreen);
+        drawComplete(ctx, view);
+        return;
+      }
+      if (view.mode === 'crash') {
+        sunBloom(ctx, view.sunScreen);
+        drawCrash(ctx, view);
+        return;
+      }
       const { mission, progress, flight } = view;
       sunBloom(ctx, view.sunScreen);
       gateProgress(ctx, mission, progress);
@@ -854,8 +868,6 @@ export function createHud(canvas) {
       toast(ctx, view.message, view.messageAlpha);
 
       if (view.mode === 'paused') drawPause(ctx);
-      if (view.mode === 'complete') drawComplete(ctx, view);
-      if (view.mode === 'crash') drawCrash(ctx, view);
 
       if (view.mode === 'fly' && view.hintAlpha > 0.01) {
         ctx.save();

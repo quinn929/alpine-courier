@@ -464,8 +464,8 @@ export function buildAirstrip(scene) {
     pool,
     setNight(amount) {
       night = amount;
-      lamps.material.opacity = 0.72 + amount * 0.28;
-      lamps.material.size = 9 + amount * 5;
+      lamps.material.opacity = 0.85 + amount * 0.15;
+      lamps.material.size = 10.5 + amount * 4.5;
       pool.material.opacity = 0.03 + amount * 0.16;
       tower.userData.beaconGlow.material.opacity = 0.55 + amount * 0.45;
     },

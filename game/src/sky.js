@@ -214,8 +214,9 @@ export function buildSky(scene, renderer) {
   const fill = new THREE.HemisphereLight('#bcd6ff', '#4a3a2c', 1.7);
   scene.add(fill);
   scene.add(new THREE.AmbientLight('#c8d8f0', 0.35));
-  const rim = new THREE.DirectionalLight('#7fa6d8', 0.55);
-  rim.position.set(-2400, 1400, 1800);
+  // A cool sky-bounce from behind the lens lifts the shaded side of the aeroplane and the north faces of the snow.
+  const rim = new THREE.DirectionalLight('#9cc2f4', 0.85);
+  rim.position.set(-1600, 1900, -2800);
   scene.add(rim);
 
   scene.fog = new THREE.Fog(new THREE.Color('#d8a98d'), WORLD.hazeNear, WORLD.hazeFar);

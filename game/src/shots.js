@@ -69,7 +69,7 @@ function cameraPose(game, position, target, fov = CAMERA.fovChase, frame = null)
 }
 
 /** A camera behind, above and to one side of the aeroplane, framing it low in the shot. */
-function chasePose(game, { back = 16.5, up = 5.0, side = 7.0, fov = 60, frame = { x: -0.2, y: -0.28 } } = {}) {
+function chasePose(game, { back = 16.5, up = 5.0, side = 7.0, fov = 60, frame = { x: -0.2, y: -0.28 }, aim = 30, aimUp = 1.5 } = {}) {
   const flight = game.flight;
   forwardVector(flight, tmpForward);
   upVector(flight, tmpUp);
@@ -79,7 +79,7 @@ function chasePose(game, { back = 16.5, up = 5.0, side = 7.0, fov = 60, frame = 
     .addScaledVector(tmpForward, -back)
     .addScaledVector(tmpUp, up)
     .addScaledVector(tmpRight, side);
-  const target = flight.position.clone().addScaledVector(tmpForward, 30).addScaledVector(tmpUp, 1.5);
+  const target = flight.position.clone().addScaledVector(tmpForward, aim).addScaledVector(tmpUp, aimUp);
   cameraPose(game, position, target, fov, { point: flight.position.clone(), x: frame.x, y: frame.y });
 }
 
@@ -100,13 +100,13 @@ function coverShot(game) {
   game.timeLeft = 268;
   game.elapsed = 132;
 
-  const plane = { x: -18, y: RUNWAY.elevation + 40, z: -520 - 300, heading: 182, bank: -0.3, pitch: 0.025, speed: 62, throttle: 0.55, fuel: 58, hull: 93, g: 1.8 };
+  const plane = { x: -15, y: RUNWAY.elevation + 37, z: -780, heading: 183, bank: -0.3, pitch: 0.03, speed: 62, throttle: 0.55, fuel: 58, hull: 93, g: 1.8 };
   placeFlight(game, plane);
-  // The next gate sits square across short final, and the runway runs away beneath it.
+  // The next gate hangs over the threshold: the runway and its approach lights run through it.
   for (let i = 0; i < 2; i += 1) if (game.mission.rings[i]) game.mission.rings[i].passed = true;
-  placeGate(game, 2, new THREE.Vector3(0, RUNWAY.elevation + 70, -520 - 30), new THREE.Vector3(0, 0, 1));
-  poseRival(game, { x: 38, y: RUNWAY.elevation + 56, z: -640, heading: 180, bank: 0.2, pitch: 0.03 });
-  chasePose(game, { back: 22, up: 6.6, side: 8, fov: 56, frame: { x: -0.26, y: -0.3 } });
+  placeGate(game, 2, new THREE.Vector3(0, RUNWAY.elevation + 50, -520), new THREE.Vector3(0, 0, 1));
+  poseRival(game, { x: 22, y: RUNWAY.elevation + 46, z: -600, heading: 181, bank: 0.24, pitch: 0.04 });
+  chasePose(game, { back: 21, up: 7.2, side: 8.2, fov: 58, frame: { x: -0.3, y: -0.24 }, aim: 34, aimUp: -3.5 });
   clearMessage(game);
   game.toast('BULLSEYE  +1,215');
   game.messageAge = 0.4;
@@ -124,9 +124,9 @@ function cockpitShot(game) {
   game.elapsed = 289;
   const plane = {
     x: 1,
-    y: RUNWAY.elevation + 22,
-    z: -960,
-    heading: 190,
+    y: RUNWAY.elevation + 24,
+    z: -915,
+    heading: 188,
     pitch: -0.03,
     bank: 0.02,
     speed: 46,
@@ -137,7 +137,7 @@ function cockpitShot(game) {
     vs: -2.3,
   };
   placeFlight(game, plane);
-  placeGate(game, 3, new THREE.Vector3(0, RUNWAY.elevation + 42, -640), new THREE.Vector3(0, 0, 1));
+  placeGate(game, 3, new THREE.Vector3(0, RUNWAY.elevation + 48, -660), new THREE.Vector3(0, 0, 1));
   clearMessage(game);
   game.toast('ILS 18  ·  GLIDEPATH');
   game.messageAge = 0.5;
@@ -191,10 +191,10 @@ function completeShot(game) {
   game.rivalState.active = false;
   cameraPose(
     game,
-    new THREE.Vector3(13.5, RUNWAY.elevation + 4.8, 66),
-    new THREE.Vector3(0, RUNWAY.elevation + 2.2, 170),
+    new THREE.Vector3(-11, RUNWAY.elevation + 3.2, 86),
+    new THREE.Vector3(0, RUNWAY.elevation + 2.6, 150),
     55,
-    { point: game.flight.position.clone(), x: 0.52, y: -0.62 },
+    { point: game.flight.position.clone(), x: -0.58, y: -0.06 },
   );
   clearMessage(game);
   return true;
