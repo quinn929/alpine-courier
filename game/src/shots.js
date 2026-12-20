@@ -105,6 +105,8 @@ function coverShot(game) {
   // The next gate hangs over the threshold: the runway and its approach lights run through it.
   for (let i = 0; i < 2; i += 1) if (game.mission.rings[i]) game.mission.rings[i].passed = true;
   placeGate(game, 2, new THREE.Vector3(0, RUNWAY.elevation + 50, -520), new THREE.Vector3(0, 0, 1));
+  // A second, cooler gate waits far down the centreline, so the course reads as a run of gates.
+  placeGate(game, 3, new THREE.Vector3(0, RUNWAY.elevation + 122, 60), new THREE.Vector3(0, 0, 1));
   poseRival(game, { x: 22, y: RUNWAY.elevation + 46, z: -600, heading: 181, bank: 0.24, pitch: 0.04 });
   chasePose(game, { back: 21, up: 7.2, side: 8.2, fov: 58, frame: { x: -0.3, y: -0.24 }, aim: 34, aimUp: -3.5 });
   clearMessage(game);
@@ -124,9 +126,9 @@ function cockpitShot(game) {
   game.elapsed = 289;
   const plane = {
     x: 1,
-    y: RUNWAY.elevation + 24,
-    z: -915,
-    heading: 188,
+    y: RUNWAY.elevation + 26,
+    z: -860,
+    heading: 187,
     pitch: -0.03,
     bank: 0.02,
     speed: 46,
@@ -137,7 +139,7 @@ function cockpitShot(game) {
     vs: -2.3,
   };
   placeFlight(game, plane);
-  placeGate(game, 3, new THREE.Vector3(0, RUNWAY.elevation + 48, -660), new THREE.Vector3(0, 0, 1));
+  placeGate(game, 3, new THREE.Vector3(0, RUNWAY.elevation + 46, -660), new THREE.Vector3(0, 0, 1));
   clearMessage(game);
   game.toast('ILS 18  ·  GLIDEPATH');
   game.messageAge = 0.5;
@@ -191,10 +193,10 @@ function completeShot(game) {
   game.rivalState.active = false;
   cameraPose(
     game,
-    new THREE.Vector3(-11, RUNWAY.elevation + 3.2, 86),
-    new THREE.Vector3(0, RUNWAY.elevation + 2.6, 150),
+    new THREE.Vector3(-10.5, RUNWAY.elevation + 2.8, 96),
+    new THREE.Vector3(0, RUNWAY.elevation + 2.4, 150),
     55,
-    { point: game.flight.position.clone(), x: -0.58, y: -0.06 },
+    { point: game.flight.position.clone(), x: -0.6, y: -0.02 },
   );
   clearMessage(game);
   return true;
