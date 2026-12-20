@@ -316,6 +316,46 @@ function buildTower() {
   return group;
 }
 
+/** A few chalets in the valley below the west side of the strip: warm windows at blue hour. */
+function buildHamlet() {
+  const group = new THREE.Group();
+  group.name = 'ValleyHamlet';
+  const wall = new THREE.MeshLambertMaterial({ color: '#5d4635' });
+  const roof = new THREE.MeshLambertMaterial({ color: '#e6edf2' });
+  const windo = new THREE.MeshBasicMaterial({ color: '#ffd08a' });
+  const glowMaterial = new THREE.SpriteMaterial({
+    map: glowTexture(64),
+    color: '#ffc27a',
+    transparent: true,
+    opacity: 0.5,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const spots = [[-470, 250], [-560, 330], [-430, 380], [-640, 470], [-540, 560], [-720, 300]];
+  spots.forEach(([x, z], i) => {
+    const y = terrainHeight(x, z);
+    const house = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(6.5, 4.2, 5.2), wall);
+    body.position.y = 2.1;
+    house.add(body);
+    const snow = new THREE.Mesh(new THREE.ConeGeometry(5.6, 2.6, 4), roof);
+    snow.position.y = 5.4;
+    snow.rotation.y = Math.PI / 4;
+    house.add(snow);
+    const pane = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.2), windo);
+    pane.position.set(0, 2.3, -2.64);
+    house.add(pane);
+    const glow = new THREE.Sprite(glowMaterial);
+    glow.position.set(0, 2.4, -2.9);
+    glow.scale.set(5, 5, 1);
+    house.add(glow);
+    house.position.set(x, y, z);
+    house.rotation.y = i * 0.7;
+    group.add(house);
+  });
+  return group;
+}
+
 function buildBuildings() {
   const group = new THREE.Group();
   group.name = 'PassBuildings';
@@ -397,7 +437,7 @@ export function buildAirstrip(scene) {
   const windsock = buildWindsock();
   const tower = buildTower();
   const buildings = buildBuildings();
-  group.add(runway, lamps, papi, windsock, tower, buildings);
+  group.add(runway, lamps, papi, windsock, tower, buildings, buildHamlet());
   scene.add(group);
 
   // A soft pool of light on the asphalt, under the approach, so the strip glows at night.

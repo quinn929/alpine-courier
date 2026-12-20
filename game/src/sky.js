@@ -129,6 +129,21 @@ function buildClouds() {
     sprite.scale.set(1400, 240, 1);
     group.add(sprite);
   }
+  // Valley mist: low warm banks lying in the gorge below the strip, so the pass has depth.
+  const rand2 = mulberry32(8811);
+  for (let i = 0; i < 10; i += 1) {
+    const mist = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: lit,
+        transparent: true,
+        opacity: 0.15 + rand2() * 0.09,
+        depthWrite: false,
+      }),
+    );
+    mist.position.set(-900 + rand2() * 1500, 985 + rand2() * 120, -2400 + i * 420 + rand2() * 200);
+    mist.scale.set(1500 + rand2() * 600, 170 + rand2() * 60, 1);
+    group.add(mist);
+  }
   return group;
 }
 
