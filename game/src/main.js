@@ -8,6 +8,7 @@ import { AIRCRAFT, CAMERA, RUNWAY, SEED, SORTIES } from './config.js';
 import { clamp, deg } from './rng.js';
 import { buildTerrain, groundAt, terrainHeight, updraftAt } from './terrain.js';
 import { buildSky } from './sky.js';
+import { createWildlife } from './wildlife.js';
 import { buildAirstrip } from './airstrip.js';
 import { createAircraft } from './aircraft.js';
 import { createCockpit } from './cockpit.js';
@@ -52,6 +53,7 @@ const cockpit = createCockpit(camera);
 const missionWorld = createMissionWorld(scene);
 const guide = createGuideBeads(scene);
 const effects = createEffects(scene);
+const wildlife = createWildlife(scene);
 const rig = createCameraRig(camera);
 const hud = createHud(hudCanvas);
 const input = createInput(viewCanvas);
@@ -490,6 +492,7 @@ function updateVisuals(dt) {
   guide.update(game.mode === 'fly' && Boolean(nextRing), flight.position, nextRing?.position ?? null, game.time);
 
   sky.update(game.time);
+  wildlife.update(game.time);
   const wind = game.mission ? game.mission.wind : new THREE.Vector3();
   airstrip.update(game.time, Math.atan2(wind.x, -wind.z) + Math.PI);
 
@@ -751,6 +754,28 @@ function drawHud(dt) {
   const wind = mission ? mission.wind : new THREE.Vector3();
   const windFrom = mission ? mission.def.wind.from : 0;
   const waypoint = game.mode === 'fly' || game.mode === 'paused' ? buildWaypoint() : null;
+  // Where the sun lands on screen, for the warm bloom the 2-D glass adds over the view.
+  camera.updateMatrixWorld();
+  const sunPoint = projectPoint(camera.position.clone().addScaledVector(sky.sunDirection, 9000));
+  const sunScreen = { x: sunPoint.x, y: sunPoint.y, inside: sunPoint.inside };
+  // The route map view model: gates still to fly, the strip, the camp and the rival, north up.
+  const mapRings = mission
+    ? mission.rings.map((ring, i) => ({
+        x: ring.position.x,
+        z: ring.position.z,
+        passed: ring.passed,
+        next: i === game.progress.passed,
+      }))
+    : [];
+  const routeMapView = {
+    plane: { x: game.flight.position.x, z: game.flight.position.z, heading: game.flight.heading },
+    rings: mapRings,
+    runway: { x: RUNWAY.center.x, z: RUNWAY.center.z, half: RUNWAY.length / 2 },
+    camp: mission?.def.drop
+      ? { x: missionWorld.campPosition.x, z: missionWorld.campPosition.z, active: !game.progress.dropDone }
+      : null,
+    rival: game.rivalState.active ? { x: rival.group.position.x, z: rival.group.position.z } : null,
+  };
   game.progress.dropReady = Boolean(waypoint?.dropReady);
   // On the ridge sprint, how the race stands: the rival is ahead when it is nearer the next gate.
   let rivalInfo = null;
@@ -777,6 +802,8 @@ function drawHud(dt) {
       rival: rivalInfo,
     },
     waypoint,
+    sunScreen,
+    map: routeMapView,
     flightPath: game.mode === 'fly' ? buildFlightPath() : null,
     message: game.message,
     messageAlpha: game.messageAlpha,

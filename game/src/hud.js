@@ -455,6 +455,149 @@ function lowerStrip(ctx, view) {
   }
 }
 
+/** The moving route map: the strip, the gates still to fly, the camp and the rival, north up. */
+function routeMap(ctx, map) {
+  if (!map) return;
+  const w = 204;
+  const h = 186;
+  const x = W - 30 - w;
+  const y = 354;
+  glassPanel(ctx, x, y, w, h, 0.55);
+  label(ctx, 'RUTE MAP', x + 12, y + 16, 11, HUD.dim, 'left', '800', 2.5);
+  label(ctx, 'N ▲', x + w - 12, y + 16, 11, HUD.cyan, 'right', '800', 1);
+  const faceX = x + 6;
+  const faceY = y + 26;
+  const faceW = w - 12;
+  const faceH = h - 32;
+  const cx = faceX + faceW / 2;
+  const cy = faceY + faceH / 2;
+  const radius = Math.min(faceW, faceH) / 2 - 4;
+  const range = 2400;
+  const scale = radius / range;
+  ctx.save();
+  roundRect(ctx, faceX, faceY, faceW, faceH, 4);
+  ctx.fillStyle = 'rgba(6, 16, 26, 0.62)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(168, 236, 255, 0.2)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.clip();
+  ctx.strokeStyle = 'rgba(168, 236, 255, 0.13)';
+  for (const r of [range * 0.5, range]) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * scale, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.moveTo(cx - radius, cy);
+  ctx.lineTo(cx + radius, cy);
+  ctx.moveTo(cx, cy - radius);
+  ctx.lineTo(cx, cy + radius);
+  ctx.stroke();
+  const px = (wx) => cx + (wx - map.plane.x) * scale;
+  const pz = (wz) => cy + (wz - map.plane.z) * scale;
+  const toEdge = (mx, my) => {
+    const dx = mx - cx;
+    const dy = my - cy;
+    const d = Math.hypot(dx, dy);
+    if (d <= radius) return { x: mx, y: my };
+    return { x: cx + (dx / d) * radius, y: cy + (dy / d) * radius };
+  };
+  const rw = map.runway;
+  const ra = toEdge(px(rw.x), pz(rw.z - rw.half));
+  const rb = toEdge(px(rw.x), pz(rw.z + rw.half));
+  ctx.strokeStyle = 'rgba(238, 244, 250, 0.92)';
+  ctx.lineWidth = 3.2;
+  ctx.beginPath();
+  ctx.moveTo(ra.x, ra.y);
+  ctx.lineTo(rb.x, rb.y);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255, 196, 107, 0.45)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  for (const ring of map.rings) if (!ring.passed) ctx.lineTo(toEdge(px(ring.x), pz(ring.z)).x, toEdge(px(ring.x), pz(ring.z)).y);
+  ctx.stroke();
+  for (const ring of map.rings) {
+    const q = toEdge(px(ring.x), pz(ring.z));
+    if (ring.passed) {
+      ctx.fillStyle = 'rgba(125, 255, 176, 0.5)';
+      ctx.beginPath();
+      ctx.arc(q.x, q.y, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (ring.next) {
+      ctx.strokeStyle = HUD.amber;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(q.x, q.y, 5.2, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = HUD.gold;
+      ctx.beginPath();
+      ctx.arc(q.x, q.y, 1.6, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.fillStyle = 'rgba(255, 196, 107, 0.8)';
+      ctx.beginPath();
+      ctx.arc(q.x, q.y, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  if (map.camp && map.camp.active) {
+    const q = toEdge(px(map.camp.x), pz(map.camp.z));
+    ctx.fillStyle = HUD.gold;
+    ctx.fillRect(q.x - 3.4, q.y - 3.4, 6.8, 6.8);
+  }
+  if (map.rival) {
+    const q = toEdge(px(map.rival.x), pz(map.rival.z));
+    ctx.fillStyle = '#e2563c';
+    ctx.beginPath();
+    ctx.arc(q.x, q.y, 3.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 240, 230, 0.8)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(map.plane.heading);
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = 'rgba(6, 16, 26, 0.9)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(0, -7);
+  ctx.lineTo(4.6, 5.4);
+  ctx.lineTo(0, 2.6);
+  ctx.lineTo(-4.6, 5.4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+  ctx.restore();
+}
+
+/** A warm screen-space bloom around the sun: the one piece of light the 2-D layer can add for free. */
+function sunBloom(ctx, sun) {
+  if (!sun || !sun.inside) return;
+  const radius = Math.hypot(W, H) * 0.42;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const wide = ctx.createRadialGradient(sun.x, sun.y, 0, sun.x, sun.y, radius);
+  wide.addColorStop(0, 'rgba(255, 214, 156, 0.30)');
+  wide.addColorStop(0.25, 'rgba(255, 176, 120, 0.12)');
+  wide.addColorStop(0.6, 'rgba(255, 150, 100, 0.035)');
+  wide.addColorStop(1, 'rgba(255, 140, 90, 0)');
+  ctx.fillStyle = wide;
+  ctx.fillRect(0, 0, W, H);
+  // A horizontal filament across the glare, as a lens makes.
+  const streak = ctx.createLinearGradient(sun.x - radius, 0, sun.x + radius, 0);
+  streak.addColorStop(0, 'rgba(255, 200, 150, 0)');
+  streak.addColorStop(0.5, 'rgba(255, 214, 168, 0.14)');
+  streak.addColorStop(1, 'rgba(255, 200, 150, 0)');
+  ctx.fillStyle = streak;
+  ctx.fillRect(sun.x - radius, sun.y - 2.5, radius * 2, 5);
+  ctx.restore();
+}
+
 function vignette(ctx) {
   const gradient = ctx.createRadialGradient(W / 2, H / 2, H * 0.34, W / 2, H / 2, H * 0.86);
   gradient.addColorStop(0, 'rgba(0, 0, 0, 0)');
@@ -695,6 +838,7 @@ export function createHud(canvas) {
 
       vignette(ctx);
       const { mission, progress, flight } = view;
+      sunBloom(ctx, view.sunScreen);
       gateProgress(ctx, mission, progress);
       scorePanel(ctx, progress, view.timeLeft);
       headingTape(ctx, deg(flight.heading), true);
@@ -706,6 +850,7 @@ export function createHud(canvas) {
       reticle(ctx, view.waypoint);
       flightPathMarker(ctx, view.flightPath);
       lowerStrip(ctx, view);
+      routeMap(ctx, view.map);
       toast(ctx, view.message, view.messageAlpha);
 
       if (view.mode === 'paused') drawPause(ctx);
