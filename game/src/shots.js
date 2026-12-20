@@ -1,79 +1,262 @@
-// The screenshot scenes behind ?shot=start|play|end. Each one plays the real rules forward from a
-// fresh world for a fixed number of steps, steered by a simple autopilot (look ahead each way the
-// paddle could move, keep clear of blocks, chase the lowest coin when that is safe), so the frame
-// is what a short game really looks like and the same seed always gives the same frame.
-import { FIELD, PLAYER, STEP } from './config.js';
-import { EVENT_OVER, KIND_BLOCK } from './world.js';
-import { SCREEN_OVER, SCREEN_PLAY, SCREEN_TITLE } from './render.js';
+// The deterministic screenshot scenes behind ?shot=flight|cockpit|title|complete|crash&seed=1.
+// Each one loads a real sortie, then places the aeroplane, the camera, the rival and the gates at
+// exact world coordinates, so the same seed always frames the same shot: the cover with the sun, a
+// lit gate, the rival and the runway in one frame; the cockpit on short final with the ILS alive;
+// the title screen on the runway; a touchdown card and a crash card.
 
-const START_SECONDS = 5;
-const PLAY_SECONDS = 26;
-const END_LIMIT_SECONDS = 600;
-/**
- * How far ahead, in seconds, the autopilot checks each way it could move: the play scene's pilot
- * looks well ahead and keeps all its lives; the end scene's looks only a moment ahead, so it is
- * caught out once the blocks speed up, as a hurried player is.
- */
-const HORIZON_PLAY = 0.7;
-const HORIZON_END = 0.25;
-const SAMPLE = 1 / 30;
-const DIRECTIONS = [0, -1, 1];
-/** Extra room, each side, it keeps between the paddle and a block. */
-const MARGIN = 10;
+import * as THREE from 'three';
+import { CAMERA, RUNWAY } from './config.js';
+import { terrainHeight } from './terrain.js';
+import { CAMP } from './missions.js';
+import { forwardVector, rightVector, upVector } from './physics.js';
 
-/** Seconds until moving in `direction` (-1, 0, 1) runs the paddle into a block; Infinity when it never does. */
-function timeToHit(state, direction, horizon) {
-  const player = state.player;
-  for (let t = SAMPLE; t <= horizon; t += SAMPLE) {
-    const x = Math.min(FIELD.width - player.width, Math.max(0, player.x + direction * PLAYER.speed * t));
-    for (let index = 0; index < state.items.length; index += 1) {
-      const item = state.items[index];
-      if (!item.active || item.kind !== KIND_BLOCK) continue;
-      const y = item.y + item.speed * t;
-      if (y + item.height > player.y && y < player.y + player.height && item.x < x + player.width + MARGIN && item.x + item.width > x - MARGIN) return t;
-    }
-  }
-  return Infinity;
+const tmpForward = new THREE.Vector3();
+const tmpUp = new THREE.Vector3();
+const tmpRight = new THREE.Vector3();
+
+function placeFlight(game, spec) {
+  const flight = game.flight;
+  flight.position.set(spec.x, spec.y, spec.z);
+  flight.heading = (spec.heading * Math.PI) / 180;
+  flight.pitch = spec.pitch ?? 0;
+  flight.bank = spec.bank ?? 0;
+  flight.speed = spec.speed ?? 70;
+  flight.throttle = spec.throttle ?? 0.7;
+  flight.fuel = spec.fuel ?? 62;
+  flight.hull = spec.hull ?? 94;
+  flight.flap = spec.flap ?? 0;
+  flight.vs = spec.vs ?? 0;
+  flight.g = spec.g ?? 1.4;
+  flight.onGround = Boolean(spec.onGround);
+  flight.crashed = Boolean(spec.crashed);
+  flight.altitude = spec.y;
+  flight.agl = spec.y - terrainHeight(spec.x, spec.z);
+  game.lastCtrl = { pitch: spec.ctrlPitch ?? 0.05, roll: spec.ctrlRoll ?? 0, yaw: 0, throttleDelta: 0 };
 }
 
-/** Of the safe ways to move, the one toward the lowest coin (or the centre); else the one that is hit last. */
-function autopilot(state, horizon) {
-  const player = state.player;
-  let coin = null;
-  for (let index = 0; index < state.items.length; index += 1) {
-    const item = state.items[index];
-    if (item.active && item.kind !== KIND_BLOCK && (coin === null || item.y > coin.y)) coin = item;
+/** Move a gate and stand it square across the new heading (used to frame the cover). */
+function placeGate(game, index, position, normal) {
+  const ring = game.mission.rings[index];
+  if (!ring) return;
+  ring.position.set(position.x, position.y, position.z);
+  ring.normal.copy(normal).normalize();
+  const mesh = ring.group;
+  if (mesh) {
+    mesh.position.copy(ring.position);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), ring.normal);
   }
-  const target = coin === null ? FIELD.width / 2 : coin.x + coin.width / 2;
-  const centre = player.x + player.width / 2;
-  const wanted = target > centre + 8 ? 1 : target < centre - 8 ? -1 : 0;
-  let best = wanted;
-  let bestTime = timeToHit(state, wanted, horizon);
-  for (let index = 0; index < DIRECTIONS.length && bestTime !== Infinity; index += 1) {
-    const time = timeToHit(state, DIRECTIONS[index], horizon);
-    if (time > bestTime) {
-      bestTime = time;
-      best = DIRECTIONS[index];
-    }
-  }
-  return best;
 }
 
-/**
- * Set `world` to the named scene (start, play or end; any other name is start) and return the
- * screen to draw over it and the best score to show.
- */
-export function stageShot(name, world) {
-  world.reset();
-  if (name !== 'play' && name !== 'end') {
-    for (let index = 0; index < START_SECONDS / STEP; index += 1) world.step(STEP, 0, true);
-    return { screen: SCREEN_TITLE, best: 0 };
+function poseRival(game, spec) {
+  const state = game.rivalState;
+  state.active = true;
+  state.frozen = true;
+  state.pose = {
+    position: new THREE.Vector3(spec.x, spec.y, spec.z),
+    heading: (spec.heading * Math.PI) / 180,
+    bank: spec.bank ?? 0.16,
+    pitch: spec.pitch ?? 0.03,
+  };
+}
+
+function cameraPose(game, position, target, fov = CAMERA.fovChase, frame = null) {
+  game.cameraPose = {
+    position: position.isVector3 ? position.clone() : new THREE.Vector3(position.x, position.y, position.z),
+    target: target.isVector3 ? target.clone() : new THREE.Vector3(target.x, target.y, target.z),
+    fov,
+    frame: frame ? { point: frame.point.clone(), x: frame.x, y: frame.y } : null,
+  };
+}
+
+/** A camera behind, above and to one side of the aeroplane, framing it low in the shot. */
+function chasePose(game, { back = 16.5, up = 5.0, side = 7.0, fov = 60, frame = { x: -0.2, y: -0.28 } } = {}) {
+  const flight = game.flight;
+  forwardVector(flight, tmpForward);
+  upVector(flight, tmpUp);
+  rightVector(flight, tmpRight);
+  const position = flight.position
+    .clone()
+    .addScaledVector(tmpForward, -back)
+    .addScaledVector(tmpUp, up)
+    .addScaledVector(tmpRight, side);
+  const target = flight.position.clone().addScaledVector(tmpForward, 30).addScaledVector(tmpUp, 1.5);
+  cameraPose(game, position, target, fov, { point: flight.position.clone(), x: frame.x, y: frame.y });
+}
+
+function clearMessage(game) {
+  game.message = '';
+  game.messageAge = 99;
+  game.messageAlpha = 0;
+  game.hintAlpha = 0;
+}
+
+/** Frame the cover from behind and to the right, so the bank, the wing and the panel all read. */
+function coverShot(game) {
+  game.loadSortie(0, { keepMode: true });
+  game.mode = 'fly';
+  game.cameraMode = 'chase';
+  game.cameraOffset = { back: 17, up: 5.0, side: 7.2 };
+  game.progress = { passed: 2, score: 4850, chain: 3, bullseye: 2, dropDone: false, dropScore: 0, dropDistance: null };
+  game.timeLeft = 268;
+  game.elapsed = 132;
+
+  const plane = { x: -18, y: RUNWAY.elevation + 40, z: -520 - 300, heading: 182, bank: -0.3, pitch: 0.025, speed: 62, throttle: 0.55, fuel: 58, hull: 93, g: 1.8 };
+  placeFlight(game, plane);
+  // The next gate sits square across short final, and the runway runs away beneath it.
+  for (let i = 0; i < 2; i += 1) if (game.mission.rings[i]) game.mission.rings[i].passed = true;
+  placeGate(game, 2, new THREE.Vector3(0, RUNWAY.elevation + 70, -520 - 30), new THREE.Vector3(0, 0, 1));
+  poseRival(game, { x: 38, y: RUNWAY.elevation + 56, z: -640, heading: 180, bank: 0.2, pitch: 0.03 });
+  chasePose(game, { back: 22, up: 6.6, side: 8, fov: 56, frame: { x: -0.26, y: -0.3 } });
+  clearMessage(game);
+  game.toast('BULLSEYE  +1,215');
+  game.messageAge = 0.4;
+  return true;
+}
+
+function cockpitShot(game) {
+  game.loadSortie(2, { keepMode: true });
+  game.mode = 'fly';
+  game.cameraMode = 'cockpit';
+  game.cameraOffset = null;
+  game.cameraPose = null;
+  game.progress = { passed: 3, score: 3120, chain: 2, bullseye: 1, dropDone: false, dropScore: 0, dropDistance: null };
+  game.timeLeft = 71;
+  game.elapsed = 289;
+  const plane = {
+    x: 2,
+    y: RUNWAY.elevation + 28,
+    z: -1050,
+    heading: 190,
+    pitch: -0.03,
+    bank: 0.02,
+    speed: 46,
+    throttle: 0.4,
+    flap: 1,
+    fuel: 43,
+    hull: 96,
+    vs: -2.3,
+  };
+  placeFlight(game, plane);
+  placeGate(game, 3, new THREE.Vector3(-4, RUNWAY.elevation + 48, -800), new THREE.Vector3(0, 0, 1));
+  clearMessage(game);
+  game.toast('ILS 18  ·  GLIDEPATH');
+  game.messageAge = 0.5;
+  return true;
+}
+
+function titleShot(game) {
+  game.loadSortie(0, { keepMode: true });
+  game.mode = 'title';
+  game.cameraMode = 'chase';
+  game.progress = { passed: 0, score: 0, chain: 1, bullseye: 0, dropDone: false, dropScore: 0, dropDistance: null };
+  const plane = { x: 0, y: RUNWAY.elevation + 1.2, z: -120, heading: 200, speed: 0, throttle: 0.12, onGround: true, fuel: 100, hull: 100, g: 1 };
+  placeFlight(game, plane);
+  game.rivalState.active = false;
+  cameraPose(
+    game,
+    new THREE.Vector3(34, RUNWAY.elevation + 8.4, -178),
+    new THREE.Vector3(0, RUNWAY.elevation + 3.6, -30),
+    40,
+    { point: game.flight.position.clone(), x: 0.42, y: 0.04 },
+  );
+  clearMessage(game);
+  game.time = 3.2;
+  return true;
+}
+
+function completeShot(game) {
+  game.loadSortie(0, { keepMode: true });
+  game.mode = 'complete';
+  game.cameraMode = 'chase';
+  const plane = { x: 1.5, y: RUNWAY.elevation + 1.2, z: 128, heading: 178, speed: 0, throttle: 0.05, onGround: true, fuel: 37, hull: 92, g: 1, flap: 1 };
+  placeFlight(game, plane);
+  game.progress = { passed: 7, score: 5120, chain: 4, bullseye: 3, dropDone: false, dropScore: 0, dropDistance: null };
+  game.elapsed = 252;
+  game.result = {
+    code: '01',
+    name: 'PASS RUN',
+    score: 6372,
+    grade: 'A',
+    fpm: -142,
+    rings: 7,
+    ringsTotal: 7,
+    bullseye: 3,
+    fuel: 37,
+    hull: 92,
+    time: '4:12',
+    summary: 'A greaser onto the numbers: the mail is in and the skis never complained.',
+    dropLine: 'Kessel Pass strip · Runway 18',
+  };
+  for (const ring of game.mission.rings) ring.passed = true;
+  game.rivalState.active = false;
+  cameraPose(
+    game,
+    new THREE.Vector3(13.5, RUNWAY.elevation + 4.8, 66),
+    new THREE.Vector3(0, RUNWAY.elevation + 2.2, 170),
+    55,
+    { point: game.flight.position.clone(), x: 0.52, y: -0.62 },
+  );
+  clearMessage(game);
+  return true;
+}
+
+function crashShot(game) {
+  game.loadSortie(0, { keepMode: true });
+  const site = { x: 1120, z: -2120 };
+  const ground = terrainHeight(site.x, site.z);
+  const plane = { x: site.x, y: ground + 1.2, z: site.z, heading: 42, bank: 0.85, pitch: -0.35, speed: 0, throttle: 0, fuel: 18, hull: 0, g: 1, crashed: true };
+  placeFlight(game, plane);
+  for (let i = 0; i < 3; i += 1) {
+    if (game.mission.rings[i]) game.mission.rings[i].passed = true;
   }
-  const limit = name === 'end' ? END_LIMIT_SECONDS : PLAY_SECONDS;
-  const horizon = name === 'end' ? HORIZON_END : HORIZON_PLAY;
-  for (let index = 0; index < limit / STEP; index += 1) {
-    if (world.step(STEP, autopilot(world.state, horizon), false) & EVENT_OVER) break;
+  game.progress = { passed: 3, score: 3105, chain: 2, bullseye: 1, dropDone: false, dropScore: 0, dropDistance: null };
+  game.elapsed = 168;
+  game.mode = 'crash';
+  game.crashAt = new THREE.Vector3(site.x, ground + 2, site.z);
+  game.result = {
+    code: '01',
+    name: 'PASS RUN',
+    reason: 'The ridge came up faster than the altimeter did.',
+    fpm: 686,
+    rings: 3,
+    ringsTotal: 7,
+    hull: 0,
+  };
+  game.effects.crash(game.crashAt);
+  game.rig.addShake(1);
+  cameraPose(
+    game,
+    new THREE.Vector3(site.x + 54, ground + 28, site.z + 60),
+    new THREE.Vector3(site.x, ground + 7, site.z),
+    50,
+    { point: game.crashAt.clone(), x: -0.5, y: -0.42 },
+  );
+  clearMessage(game);
+  return true;
+}
+
+/** Build the named scene. Returns false when the name is not one of ours. */
+export function applyShot(name, game) {
+  switch (name) {
+    case 'flight':
+    case 'cover':
+      return coverShot(game);
+    case 'cockpit':
+      return cockpitShot(game);
+    case 'title':
+      return titleShot(game);
+    case 'complete':
+    case 'touchdown':
+      return completeShot(game);
+    case 'crash':
+      return crashShot(game);
+    case 'camp':
+      game.loadSortie(1, { keepMode: true });
+      game.mode = 'fly';
+      placeFlight(game, { x: CAMP.x + 240, y: terrainHeight(CAMP.x + 240, CAMP.z + 420) + 190, z: CAMP.z + 420, heading: 250, speed: 62, throttle: 0.6 });
+      clearMessage(game);
+      return true;
+    default:
+      return false;
   }
-  const over = world.state.lives === 0;
-  return { screen: over ? SCREEN_OVER : SCREEN_PLAY, best: world.state.score };
 }
