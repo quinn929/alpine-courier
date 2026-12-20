@@ -100,54 +100,56 @@ export function createAircraft({ paint = null, decals = true, shadow = false } =
   const rubber = new THREE.MeshLambertMaterial({ color: '#1d1f22' });
 
   // ---- fuselage: a tapered barrel with a nose cone and a raised cabin ----
+  const fuselage = new THREE.Group();
+  fuselage.name = 'Fuselage';
   const body = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.62, 5.4, 12), topMaterial);
   body.rotation.x = Math.PI / 2;
   body.position.set(0, 0, 0.35);
-  group.add(body);
+  fuselage.add(body);
 
   const belly = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.58, 3.2, 12), bellyMaterial);
   belly.rotation.x = Math.PI / 2;
   belly.position.set(0, -0.3, 0.6);
   belly.scale.set(1.02, 1, 0.6);
-  group.add(belly);
+  fuselage.add(belly);
 
   const nose = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.84, 1.5, 12), topMaterial);
   nose.rotation.x = Math.PI / 2;
   nose.position.set(0, 0.02, -3.05);
-  group.add(nose);
+  fuselage.add(nose);
 
   const cowling = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.66, 0.32, 12), accentMaterial);
   cowling.rotation.x = Math.PI / 2;
   cowling.position.set(0, 0.02, -3.83);
-  group.add(cowling);
+  fuselage.add(cowling);
 
   const spinner = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.55, 10), darkMetal);
   spinner.rotation.x = -Math.PI / 2;
   spinner.position.set(0, 0.02, -4.2);
-  group.add(spinner);
+  fuselage.add(spinner);
 
   // Cheat line along each flank: a thin orange stripe that ties the livery together.
   for (const side of [-1, 1]) {
     const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.16, 4.6), accentMaterial);
     stripe.position.set(side * 0.83, -0.02, 0.5);
-    group.add(stripe);
+    fuselage.add(stripe);
   }
 
   // ---- cabin: glazing on the sides and the windscreen, with the pilot's silhouette ----
   const cabinRoof = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.14, 2.1), topMaterial);
   cabinRoof.position.set(0, 0.86, -0.55);
-  group.add(cabinRoof);
+  fuselage.add(cabinRoof);
 
   const windscreen = new THREE.Mesh(new THREE.PlaneGeometry(1.34, 0.92), glassMaterial);
   windscreen.position.set(0, 0.48, -1.66);
   windscreen.rotation.x = -0.32;
-  group.add(windscreen);
+  fuselage.add(windscreen);
 
   for (const side of [-1, 1]) {
     const window = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.66), glassMaterial);
     window.position.set(side * 0.84, 0.44, -0.35);
     window.rotation.y = side * (Math.PI / 2 - 0.06);
-    group.add(window);
+    fuselage.add(window);
   }
 
   const cabinLight = new THREE.Mesh(
@@ -156,11 +158,12 @@ export function createAircraft({ paint = null, decals = true, shadow = false } =
   );
   cabinLight.position.set(0, 0.36, -1.66);
   cabinLight.rotation.x = -0.32;
-  group.add(cabinLight);
+  fuselage.add(cabinLight);
 
   const pilot = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), new THREE.MeshLambertMaterial({ color: '#3c2f28' }));
   pilot.position.set(0.28, 0.34, -0.95);
-  group.add(pilot);
+  fuselage.add(pilot);
+  group.add(fuselage);
 
   // ---- the high wing, in two panels with dihedral, plus flaps and ailerons ----
   const wing = new THREE.Group();
@@ -329,7 +332,7 @@ export function createAircraft({ paint = null, decals = true, shadow = false } =
       );
       panel.position.set(side * 0.865, 0.18, 0.9);
       panel.rotation.y = side * (Math.PI / 2);
-      group.add(panel);
+      fuselage.add(panel);
     }
   }
 
@@ -350,6 +353,7 @@ export function createAircraft({ paint = null, decals = true, shadow = false } =
     disc,
     beam,
     cabinLight,
+    fuselage,
     parts,
     lights: { navLeft, navRight, strobe, landing },
     /** Move the surfaces for the current stick and flap setting. */

@@ -97,9 +97,9 @@ export function describeSortie(index) {
   const airborne = def.id === 'crosswind-strip' || def.id === 'ridge-sprint';
   const start =
     def.id === 'ridge-sprint'
-      ? { x: 620, y: gates[0].position.y - 40, z: -300, heading: 8 }
+      ? { x: 620, y: gates[0].position.y - 40, z: -300, heading: 8, airborne: true }
       : def.id === 'crosswind-strip'
-        ? { x: -140, y: gates[0].position.y - 20, z: -4700, heading: 178 }
+        ? { x: -140, y: gates[0].position.y - 20, z: -4700, heading: 178, airborne: true }
         : { x: 0, y: RUNWAY.elevation + 1, z: RUNWAY.center.z + RUNWAY.length * 0.4, heading: 0 };
 
   return {
@@ -349,12 +349,12 @@ export function createMissionWorld(scene) {
         halo.material.color.set(COLORS.ringAmber);
         torus.material.opacity = active ? 0.98 : 0.42;
         inner.material.opacity = active ? 0.95 : 0.4;
-        halo.material.opacity = active ? 0.35 + pulse * 0.35 : 0.12;
+        halo.material.opacity = active ? 0.22 + pulse * 0.22 : 0.1;
         mesh.scale.setScalar(1);
         mesh.userData.bullseye.material.opacity = active ? 0.75 + pulse * 0.25 : 0.3;
       }
       mesh.rotation.z = 0;
-      halo.scale.setScalar(ring.radius * (active ? 4.0 + pulse * 0.7 : 3.4));
+      halo.scale.setScalar(ring.radius * (active ? 3.0 + pulse * 0.4 : 2.8));
     });
   }
 

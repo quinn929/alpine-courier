@@ -116,8 +116,11 @@ export function stepFlight(flight, controls, world, dt) {
   const stallFactor = flight.speed < stallSpeed * 1.15 ? 0.35 : 1;
   if (!flight.onGround) {
     flight.pitch += controls.pitch * pitchAuth * stallFactor * dt;
-    // A touch of stability: the nose falls back toward the flight path when the stick is centred.
-    if (Math.abs(controls.pitch) < 0.05) flight.pitch = damp(flight.pitch, clamp(flight.pitch, -0.35, 0.4) * 0.55 + 0.02, 0.7, dt);
+    // Hands-off the nose settles where the throttle puts it: closed for the approach, open to climb.
+    if (Math.abs(controls.pitch) < 0.05) {
+      const trim = (flight.throttle - 0.45) * 0.05;
+      flight.pitch = damp(flight.pitch, clamp(flight.pitch, -0.35, 0.4) * 0.78 + trim, 0.8, dt);
+    }
     flight.bank += controls.roll * AIRCRAFT.rollRate * speedFactor * dt;
     if (Math.abs(controls.roll) < 0.05) flight.bank = damp(flight.bank, 0, 0.75, dt);
     // Rudder: yaw authority, and it also rolls the wing a little, as a real one does.

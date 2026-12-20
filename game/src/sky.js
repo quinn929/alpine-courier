@@ -42,8 +42,8 @@ void main() {
 
   // The sun: a hard disc, a warm corona and a wide veil across the haze.
   float d = max(dot(dir, normalize(uSunDir)), 0.0);
-  sky += uSunColor * pow(d, 900.0) * 2.4;
-  sky += uSunColor * pow(d, 34.0) * 0.55;
+  sky += uSunColor * pow(d, 900.0) * 1.5;
+  sky += uSunColor * pow(d, 34.0) * 0.34;
   sky += uSunColor * pow(d, 5.0) * 0.09;
   sky += uSunColor * pow(d, 1.6) * 0.022;
 

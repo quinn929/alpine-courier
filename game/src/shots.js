@@ -123,9 +123,9 @@ function cockpitShot(game) {
   game.timeLeft = 71;
   game.elapsed = 289;
   const plane = {
-    x: 2,
-    y: RUNWAY.elevation + 28,
-    z: -1050,
+    x: 1,
+    y: RUNWAY.elevation + 22,
+    z: -960,
     heading: 190,
     pitch: -0.03,
     bank: 0.02,
@@ -137,7 +137,7 @@ function cockpitShot(game) {
     vs: -2.3,
   };
   placeFlight(game, plane);
-  placeGate(game, 3, new THREE.Vector3(-4, RUNWAY.elevation + 48, -800), new THREE.Vector3(0, 0, 1));
+  placeGate(game, 3, new THREE.Vector3(0, RUNWAY.elevation + 42, -640), new THREE.Vector3(0, 0, 1));
   clearMessage(game);
   game.toast('ILS 18  ·  GLIDEPATH');
   game.messageAge = 0.5;

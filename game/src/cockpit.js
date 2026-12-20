@@ -9,6 +9,9 @@ import { CAMERA } from './config.js';
 
 const PANEL_W = 1400;
 const PANEL_H = 520;
+// The canvas is drawn at 0.75× the logical panel: 1050 × 390 pixels is still sharper than the panel
+// is wide on a 1280 × 720 screen, and a third lighter to upload every redraw.
+const PANEL_SCALE = 0.75;
 const FONT = '"Helvetica Neue", "Inter", Arial, sans-serif';
 const CYAN = '#9fe8ff';
 const ICE = '#eafcff';
@@ -99,15 +102,15 @@ function airspeed(ctx, cx, cy, r, knots) {
         String(k),
         cx + Math.sin(angle) * r * 0.53,
         cy - Math.cos(angle) * r * 0.53,
-        r * 0.17,
+        r * 0.2,
         ICE,
       );
     }
   }
   needle(ctx, cx, cy, (Math.min(knots, 220) / 200) * Math.PI * 2 - Math.PI, r * 0.76, 6, AMBER, r * 0.14);
   circle(ctx, cx, cy, r * 0.07, '#0a0f14', '#71808c', 2);
-  text(ctx, 'AIRSPEED', cx, cy + r * 0.52, r * 0.12, 'rgba(159, 232, 255, 0.75)', 'center', '700');
-  text(ctx, 'KIAS', cx, cy + r * 0.66, r * 0.105, 'rgba(159, 232, 255, 0.5)');
+  text(ctx, 'AIRSPEED', cx, cy + r * 0.52, r * 0.15, 'rgba(159, 232, 255, 0.75)', 'center', '700');
+  text(ctx, 'KIAS', cx, cy + r * 0.68, r * 0.13, 'rgba(159, 232, 255, 0.5)');
 }
 
 function attitude(ctx, cx, cy, r, pitch, bank) {
@@ -168,7 +171,7 @@ function attitude(ctx, cx, cy, r, pitch, bank) {
   ctx.lineWidth = 2;
   ctx.strokeRect(cx - r * 0.34, tubeY - r * 0.07, r * 0.68, r * 0.14);
   circle(ctx, cx + slip, tubeY, r * 0.05, ICE);
-  text(ctx, 'ATTITUDE', cx, cy + r * 0.92, r * 0.105, 'rgba(159, 232, 255, 0.6)', 'center', '700');
+  text(ctx, 'ATTITUDE', cx, cy + r * 0.92, r * 0.13, 'rgba(159, 232, 255, 0.6)', 'center', '700');
 }
 
 function altimeter(ctx, cx, cy, r, feet) {
@@ -178,7 +181,7 @@ function altimeter(ctx, cx, cy, r, feet) {
     const major = i % 5 === 0;
     tick(ctx, cx, cy, angle, r * (major ? 0.66 : 0.78), r * 0.9, major ? ICE : 'rgba(234, 252, 255, 0.5)', major ? 3 : 1.4);
     if (major) {
-      text(ctx, String(i / 5), cx + Math.sin(angle) * r * 0.52, cy - Math.cos(angle) * r * 0.52, r * 0.19, ICE);
+      text(ctx, String(i / 5), cx + Math.sin(angle) * r * 0.52, cy - Math.cos(angle) * r * 0.52, r * 0.22, ICE);
     }
   }
   const hundreds = (feet / 1000) % 1;
@@ -191,8 +194,8 @@ function altimeter(ctx, cx, cy, r, feet) {
   ctx.lineWidth = 1.5;
   ctx.fillRect(cx - r * 0.3, cy + r * 0.52, r * 0.6, r * 0.22);
   ctx.strokeRect(cx - r * 0.3, cy + r * 0.52, r * 0.6, r * 0.22);
-  text(ctx, '29.92', cx, cy + r * 0.63, r * 0.16, AMBER);
-  text(ctx, 'ALT  FT', cx, cy - r * 0.63, r * 0.13, 'rgba(159, 232, 255, 0.7)', 'center', '700');
+  text(ctx, '29.92', cx, cy + r * 0.63, r * 0.19, AMBER);
+  text(ctx, 'ALT  FT', cx, cy - r * 0.63, r * 0.16, 'rgba(159, 232, 255, 0.7)', 'center', '700');
 }
 
 function hsi(ctx, cx, cy, r, heading, course, loc, gs, ilsActive) {
@@ -208,7 +211,7 @@ function hsi(ctx, cx, cy, r, heading, course, loc, gs, ilsActive) {
     tick(ctx, 0, 0, angle, r * (major ? 0.66 : mid ? 0.74 : 0.79), r * 0.84, major ? ICE : 'rgba(234, 252, 255, 0.45)', major ? 2.5 : 1.2);
     if (major) {
       const label = deg === 0 ? 'N' : deg === 90 ? 'E' : deg === 180 ? 'S' : deg === 270 ? 'W' : String(deg / 10);
-      text(ctx, label, Math.sin(angle) * r * 0.54, -Math.cos(angle) * r * 0.54, r * 0.15, deg % 90 === 0 ? AMBER : ICE, 'center', '700');
+      text(ctx, label, Math.sin(angle) * r * 0.54, -Math.cos(angle) * r * 0.54, r * 0.18, deg % 90 === 0 ? AMBER : ICE, 'center', '700');
     }
   }
   ctx.restore();
@@ -244,7 +247,7 @@ function hsi(ctx, cx, cy, r, heading, course, loc, gs, ilsActive) {
     text(ctx, 'ILS', cx + r * 0.52, cy + r * 0.62, r * 0.1, GREEN, 'center', '700');
   }
   circle(ctx, cx, cy, r * 0.08, '#0d161d', '#71808c', 2);
-  text(ctx, 'HSI  NAV1', cx, cy + r * 0.98, r * 0.105, 'rgba(159, 232, 255, 0.65)', 'center', '700');
+  text(ctx, 'HSI  NAV1', cx, cy + r * 0.98, r * 0.13, 'rgba(159, 232, 255, 0.65)', 'center', '700');
 }
 
 function vsi(ctx, cx, cy, r, fpm) {
@@ -259,7 +262,7 @@ function vsi(ctx, cx, cy, r, fpm) {
   }
   needle(ctx, cx, cy, Math.max(-1.35, Math.min(1.35, (fpm / 2000) * Math.PI * 0.675)), r * 0.74, 5, AMBER, r * 0.12);
   circle(ctx, cx, cy, r * 0.06, '#0a0f14', '#71808c', 2);
-  text(ctx, 'VERT  FPM', cx, cy + r * 0.56, r * 0.12, 'rgba(159, 232, 255, 0.7)', 'center', '700');
+  text(ctx, 'VERT  FPM', cx, cy + r * 0.56, r * 0.15, 'rgba(159, 232, 255, 0.7)', 'center', '700');
 }
 
 function barGauge(ctx, cx, cy, w, h, value, color, label, readout) {
@@ -282,8 +285,8 @@ function barGauge(ctx, cx, cy, w, h, value, color, label, readout) {
     ctx.lineTo(cx - w / 2 + (w * i) / 5, cy + h / 2 - 2);
     ctx.stroke();
   }
-  text(ctx, label, cx, cy - h / 2 - 16, 21, 'rgba(159, 232, 255, 0.75)', 'center', '700');
-  text(ctx, readout, cx, cy + h / 2 + 20, 24, ICE);
+  text(ctx, label, cx, cy - h / 2 - 18, 24, 'rgba(159, 232, 255, 0.75)', 'center', '700');
+  text(ctx, readout, cx, cy + h / 2 + 22, 28, ICE);
 }
 
 function lamp(ctx, x, y, w, h, on, color, label) {
@@ -301,11 +304,12 @@ function lamp(ctx, x, y, w, h, on, color, label) {
     ctx.globalAlpha = 1;
     ctx.shadowBlur = 0;
   }
-  text(ctx, label, x + w / 2, y + h / 2 + 1, 19, on ? color : 'rgba(159, 232, 255, 0.32)', 'center', '700');
+  text(ctx, label, x + w / 2, y + h / 2 + 1, 21, on ? color : 'rgba(159, 232, 255, 0.32)', 'center', '700');
 }
 
 function drawPanel(canvas, view) {
   const ctx = canvas.getContext('2d');
+  ctx.setTransform(PANEL_SCALE, 0, 0, PANEL_SCALE, 0, 0);
   const { flight, nav } = view;
   const knots = flight.speed * KT;
   const feet = flight.altitude * FT;
@@ -313,9 +317,9 @@ function drawPanel(canvas, view) {
 
   // The panel face: a dark, slightly worn metal with a lit top edge.
   const base = ctx.createLinearGradient(0, 0, 0, PANEL_H);
-  base.addColorStop(0, '#182028');
-  base.addColorStop(0.5, '#111820');
-  base.addColorStop(1, '#0a1016');
+  base.addColorStop(0, '#232e39');
+  base.addColorStop(0.5, '#1a232d');
+  base.addColorStop(1, '#121a22');
   ctx.fillStyle = base;
   ctx.fillRect(0, 0, PANEL_W, PANEL_H);
   for (let i = 0; i < 280; i += 1) {
@@ -348,8 +352,8 @@ function drawPanel(canvas, view) {
   ];
   rows.forEach(([label, value], index) => {
     const y = 100 + index * 44;
-    text(ctx, label, 1256, y, 15, 'rgba(159, 232, 255, 0.55)', 'left', '700');
-    text(ctx, value, 1362, y, 22, index === 4 ? AMBER : GREEN, 'right', '700');
+    text(ctx, label, 1256, y, 17, 'rgba(159, 232, 255, 0.55)', 'left', '700');
+    text(ctx, value, 1362, y, 25, index === 4 ? AMBER : GREEN, 'right', '700');
   });
 
   // Lower row: fuel, hull, throttle, annunciators.
@@ -370,7 +374,7 @@ function drawPanel(canvas, view) {
   ctx.strokeStyle = 'rgba(159, 232, 255, 0.28)';
   ctx.lineWidth = 1.5;
   ctx.strokeRect(1188, 438, 186, 40);
-  text(ctx, 'ALPINE COURIER', 1281, 458, 17, 'rgba(234, 252, 255, 0.7)', 'center', '700');
+  text(ctx, 'ALPINE COURIER', 1281, 458, 20, 'rgba(234, 252, 255, 0.7)', 'center', '700');
 
   // Instrument glass: one faint sweep of reflected sky across the whole panel.
   const glass = ctx.createLinearGradient(0, 0, PANEL_W, PANEL_H * 0.7);
@@ -385,8 +389,8 @@ function drawPanel(canvas, view) {
 function buildShell() {
   const group = new THREE.Group();
   group.name = 'CockpitShell';
-  const frame = new THREE.MeshPhongMaterial({ color: '#1b232b', shininess: 26, specular: '#3a4a56' });
-  const trim = new THREE.MeshPhongMaterial({ color: '#2f3a44', shininess: 40, specular: '#5c6c78' });
+  const frame = new THREE.MeshPhongMaterial({ color: '#33414d', shininess: 26, specular: '#4a5d6b', emissive: '#0f161d' });
+  const trim = new THREE.MeshPhongMaterial({ color: '#46545f', shininess: 40, specular: '#6c7c88', emissive: '#121a22' });
   const dark = new THREE.MeshLambertMaterial({ color: '#0d1216' });
 
   // Glareshield: the wide lip above the panel that shades the glass.
@@ -488,11 +492,15 @@ function buildShell() {
 /** Build the cockpit, parent it to the camera, and return the per-frame updater. */
 export function createCockpit(camera) {
   const canvas = document.createElement('canvas');
-  canvas.width = PANEL_W;
-  canvas.height = PANEL_H;
+  canvas.width = PANEL_W * PANEL_SCALE;
+  canvas.height = PANEL_H * PANEL_SCALE;
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
+  // No mipmaps: the panel is read at roughly 1:1, and regenerating a mip chain for a 1400 × 520
+  // canvas on every redraw is the single most expensive thing in software GL.
+  texture.generateMipmaps = false;
+  texture.minFilter = THREE.LinearFilter;
+  texture.magFilter = THREE.LinearFilter;
   const face = new THREE.Mesh(
     new THREE.PlaneGeometry(1.12, 0.416),
     new THREE.MeshBasicMaterial({ map: texture, toneMapped: false }),

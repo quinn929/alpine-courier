@@ -364,6 +364,9 @@ function stepSimulation(dt, override = null) {
     }
   }
 
+  // The rival flies its own race in step with the clock, not only when a frame is drawn.
+  if (game.rivalState.active && !game.rivalState.frozen) poseRivalFromCurve(dt);
+
   // A gate crossed this step?
   const nextRing = game.mission.rings[game.progress.passed];
   if (nextRing) {
@@ -479,7 +482,7 @@ function updateVisuals(dt) {
   });
 
   if (game.rivalState.frozen) poseRivalFrozen();
-  else if (game.rivalState.active) poseRivalFromCurve(dt);
+  else if (game.rivalState.active) poseRivalFromCurve(0);
   else rival.group.visible = false;
 
   missionWorld.update(dt, game.time);
@@ -491,12 +494,15 @@ function updateVisuals(dt) {
   airstrip.update(game.time, Math.atan2(wind.x, -wind.z) + Math.PI);
 
   const inCockpit = game.cameraMode === 'cockpit' && game.mode !== 'title';
+  // From the pilot's seat the cockpit shell is the airframe: hide the outside model so nothing
+  // (cabin, windscreen or the high wing above the eye) sits between the camera and the world.
+  courier.group.visible = !inCockpit;
   cockpit.setVisible(inCockpit);
   if (inCockpit) {
     // The panel is a 1400 × 520 canvas upload: ten times a second is plenty, and it keeps the
     // software renderer in the verification harness usable.
     game.cockpitClock = (game.cockpitClock ?? 0) + dt;
-    if (game.cockpitClock > 0.085 || !game.cockpitDrawn) {
+    if (game.cockpitClock > 0.15 || !game.cockpitDrawn) {
       cockpit.update(dt, buildCockpitView());
       game.cockpitClock = 0;
       game.cockpitDrawn = true;
@@ -663,10 +669,29 @@ function probeScene() {
 
 function buildWaypoint() {
   const flight = game.flight;
-  const next = game.mission.rings[game.progress.passed] ?? null;
-  const target = next ? next.position.clone() : new THREE.Vector3(0, RUNWAY.elevation + 3, RUNWAY.center.z);
+  const mission = game.mission;
+  const progress = game.progress;
+  const rings = mission.rings;
+  const hasApproach = Boolean(rings[rings.length - 1]?.approach);
+  const routeDone = progress.passed >= rings.length - (hasApproach ? 1 : 0);
+  // On the drop sortie the camp is the target until the mail is away: the approach gate can wait.
+  const dropPending = mission.def.drop && !progress.dropDone && routeDone;
+  let next = rings[progress.passed] ?? null;
+  let target;
+  let label = 'GATE';
+  if (dropPending) {
+    target = new THREE.Vector3(CAMP.x, terrainHeight(CAMP.x, CAMP.z) + 14, CAMP.z);
+    next = null;
+    label = 'CAMP';
+  } else if (next) {
+    target = next.position.clone();
+  } else {
+    target = new THREE.Vector3(0, RUNWAY.elevation + 3, RUNWAY.center.z);
+    label = 'RUNWAY';
+  }
   const distance = target.distanceTo(flight.position);
   const point = projectPoint(target);
+  const dropReady = dropPending && distance < 340;
   if (point.inside) {
     let bullseye = false;
     if (next) {
@@ -680,9 +705,11 @@ function buildWaypoint() {
       x: point.x,
       y: point.y,
       distance,
-      index: game.progress.passed,
-      total: game.mission.rings.length,
+      index: progress.passed,
+      total: rings.length,
       bullseye,
+      label,
+      dropReady,
     };
   }
   const cx = 640;
@@ -693,6 +720,8 @@ function buildWaypoint() {
   const radius = 280;
   return {
     visible: false,
+    label,
+    dropReady,
     edge: {
       x: cx + Math.cos(angle) * radius * 1.55,
       y: cy + Math.sin(angle) * radius * 0.95,
@@ -721,6 +750,16 @@ function drawHud(dt) {
   const mission = game.mission;
   const wind = mission ? mission.wind : new THREE.Vector3();
   const windFrom = mission ? mission.def.wind.from : 0;
+  const waypoint = game.mode === 'fly' || game.mode === 'paused' ? buildWaypoint() : null;
+  game.progress.dropReady = Boolean(waypoint?.dropReady);
+  // On the ridge sprint, how the race stands: the rival is ahead when it is nearer the next gate.
+  let rivalInfo = null;
+  if (mission?.def.rival && game.rivalState.active) {
+    const nextRing = mission.rings[game.progress.passed];
+    const target = nextRing ? nextRing.position : new THREE.Vector3(0, RUNWAY.elevation, RUNWAY.center.z);
+    const rivalAhead = rival.group.position.distanceTo(target) < game.flight.position.distanceTo(target);
+    rivalInfo = { ahead: rivalAhead, distance: rival.group.position.distanceTo(game.flight.position) };
+  }
   hud.draw({
     mode: game.mode,
     time: hudClock,
@@ -735,8 +774,9 @@ function drawHud(dt) {
       agl: Math.max(0, game.flight.position.y - groundAt(game.flight.position.x, game.flight.position.z)),
       wind: { from: windFrom, speed: mission ? mission.def.wind.speed : 0, x: wind.x, z: wind.z },
       g: game.flight.g,
+      rival: rivalInfo,
     },
-    waypoint: game.mode === 'fly' || game.mode === 'paused' ? buildWaypoint() : null,
+    waypoint,
     flightPath: game.mode === 'fly' ? buildFlightPath() : null,
     message: game.message,
     messageAlpha: game.messageAlpha,
@@ -755,17 +795,14 @@ function render() {
 let last = 0;
 let accumulator = 0;
 function frame(now) {
+  // A ?shot= scene is drawn on demand through advance(): no free-running loop to fight the shot.
+  if (shotName) return;
   requestAnimationFrame(frame);
   game.frames = (game.frames ?? 0) + 1;
   const dt = last === 0 ? 1 / 60 : Math.min(0.06, Math.max(0.0005, (now - last) / 1000));
   last = now;
 
   if (shotName) {
-    game.time += dt;
-    handleActions();
-    updateVisuals(dt);
-    renderer.render(scene, camera);
-    drawHud(dt);
     return;
   }
 
@@ -831,5 +868,5 @@ function pump() {
 
 window.__alpine = { game, scene, camera, renderer, loadSortie, beginSortie, toast, effects, rig, input, hud, updateVisuals, render, applyShot, probe: probeScene, frameOn, sky, cockpit, airstrip, terrain, missionWorld, simulate, advance, pump };
 // The screenshot scenes drive the game through the same helpers the loop uses.
-Object.assign(game, { loadSortie, beginSortie, toast, effects, rig, cockpit, missionWorld, hud, frameOn, probe: probeScene, simulate });
+Object.assign(game, { loadSortie, beginSortie, toast, effects, rig, cockpit, missionWorld, hud, frameOn, probe: probeScene, simulate, buildWaypoint, tryDrop });
 start();

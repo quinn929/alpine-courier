@@ -355,7 +355,7 @@ function reticle(ctx, waypoint) {
     }
     return;
   }
-  const { x, y, distance, index, total, bullseye } = waypoint;
+  const { x, y, distance, index, bullseye, label: kind = 'GATE', dropReady } = waypoint;
   ctx.save();
   ctx.strokeStyle = bullseye ? HUD.gold : HUD.amber;
   ctx.lineWidth = 2;
@@ -380,8 +380,10 @@ function reticle(ctx, waypoint) {
   ctx.fillStyle = bullseye ? HUD.gold : HUD.amber;
   ctx.fill();
   ctx.restore();
-  label(ctx, `GATE ${index + 1} · ${(distance / 1000).toFixed(2)} KM`, x, y - 44, 13, HUD.ice, 'center', '800', 1);
-  label(ctx, total ? `◎ BULLSEYE` : '', x, y + 46, 11, 'rgba(255, 226, 164, 0.8)', 'center', '700', 1);
+  const heading = kind === 'GATE' ? `GATE ${index + 1} · ${(distance / 1000).toFixed(2)} KM` : `${kind} · ${(distance / 1000).toFixed(2)} KM`;
+  label(ctx, heading, x, y - 44, 13, HUD.ice, 'center', '800', 1);
+  const sub = dropReady ? 'PRESS G TO DROP' : bullseye ? '◎ BULLSEYE' : '';
+  if (sub) label(ctx, sub, x, y + 46, dropReady ? 13 : 11, dropReady ? HUD.gold : 'rgba(255, 226, 164, 0.8)', 'center', '700', 1);
 }
 
 function flightPathMarker(ctx, point) {
@@ -446,6 +448,10 @@ function lowerStrip(ctx, view) {
   }
   if (progress.dropReady) {
     glowText(ctx, 'G  DROP', 380, y + 22, 15, HUD.gold, 'left', '800', 10);
+  }
+  if (extra.rival) {
+    const ahead = extra.rival.ahead;
+    label(ctx, `RIVAL ${Math.round(extra.rival.distance)} M ${ahead ? 'AHEAD' : 'BEHIND'}`, W / 2 + 150, y + 32, 13, ahead ? HUD.amber : HUD.green, 'left', '800', 1.5);
   }
 }
 
@@ -564,7 +570,7 @@ function drawComplete(ctx, view) {
 
   const result = view.result;
   label(ctx, `SORTIE ${result.code}  ·  ${result.name}`, W / 2, y + 40, 13, HUD.amber, 'center', '800', 3);
-  glowText(ctx, 'SAFE TOUCHDOWN', W / 2, y + 92, 52, HUD.gold, 'center', '800', 22);
+  glowText(ctx, 'SAFE TOUCHDOWN', W / 2, y + 92, 66, HUD.gold, 'center', '800', 24);
   label(ctx, result.summary, W / 2, y + 132, 15, 'rgba(232, 251, 255, 0.8)', 'center', '500', 0.5);
 
   stars(ctx, W / 2, y + 186, result.grade, HUD.gold);
@@ -586,7 +592,7 @@ function drawComplete(ctx, view) {
     const cy = y + 282 + row * 62;
     label(ctx, name, cx, cy, 11, HUD.dim, 'left', '800', 2);
     ctx.save();
-    ctx.font = font(26, '700');
+    ctx.font = font(30, '700');
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = HUD.ice;
@@ -597,7 +603,7 @@ function drawComplete(ctx, view) {
   glassPanel(ctx, x + w - 236, y + 264, 196, 118, 0.5);
   label(ctx, 'SORTIE SCORE', x + w - 224, y + 284, 11, HUD.dim, 'left', '800', 2);
   ctx.save();
-  ctx.font = font(40, '800');
+  ctx.font = font(48, '800');
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
   ctx.shadowColor = HUD.amber;
