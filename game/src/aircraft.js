@@ -178,9 +178,14 @@ export function createAircraft({ paint = null, decals = true, shadow = false } =
     wing.add(panel);
     panels.push(panel);
 
-    const tip = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.86, 1.6), topMaterial);
-    tip.position.set(side * 5.72, -0.3, 0);
+    const tip = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.86, 1.6), bellyMaterial);
+    tip.position.set(side * 5.72, -0.2, 0);
     wing.add(tip);
+    // A navy leading-edge strip, so the wing still reads against snow.
+    const leading = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.2, 0.3), bellyMaterial);
+    leading.position.set(side * 2.9, 0.05, -0.86);
+    leading.rotation.z = side * 0.055;
+    wing.add(leading);
 
     // Wing strut: from the lower fuselage out to mid-panel, the bush-plane signature.
     const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 3.05, 6), darkMetal);

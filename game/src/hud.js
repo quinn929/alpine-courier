@@ -601,7 +601,7 @@ function sunBloom(ctx, sun) {
 function vignette(ctx) {
   const gradient = ctx.createRadialGradient(W / 2, H / 2, H * 0.34, W / 2, H / 2, H * 0.86);
   gradient.addColorStop(0, 'rgba(0, 0, 0, 0)');
-  gradient.addColorStop(1, 'rgba(2, 8, 16, 0.42)');
+  gradient.addColorStop(1, 'rgba(2, 8, 16, 0.36)');
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, W, H);
 }

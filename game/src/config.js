@@ -76,10 +76,10 @@ export const HUD = {
 };
 
 export const COLORS = {
-  skyZenith: '#1b3358',
-  skyMid: '#4c6690',
-  skyHorizon: '#f6b184',
-  skyLow: '#ffd9ae',
+  skyZenith: '#16305f',
+  skyMid: '#4b6a9e',
+  skyHorizon: '#ff9d68',
+  skyLow: '#ffd2a2',
   sun: '#fff0c9',
   sunHalo: '#ffb066',
   cloudLit: '#ffe0c4',
