@@ -7,77 +7,12 @@ import * as THREE from 'three';
 import { COLORS } from './config.js';
 import { glowTexture } from './airstrip.js';
 
-function decalTexture(text, sub, accent) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 1024;
-  canvas.height = 256;
-  const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = accent;
-  ctx.fillRect(0, 176, canvas.width, 14);
-  ctx.fillStyle = '#1b2c3d';
-  ctx.font = 'bold 104px "Helvetica Neue", Arial, sans-serif';
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'alphabetic';
-  ctx.fillText(text, 34, 140);
-  ctx.fillStyle = '#5b4a3a';
-  ctx.font = '500 44px "Helvetica Neue", Arial, sans-serif';
-  ctx.fillText(sub, 40, 232);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
-  return texture;
-}
-
-function propDiscTexture() {
-  const size = 512;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, size, size);
-  const c = size / 2;
-  const gradient = ctx.createRadialGradient(c, c, size * 0.08, c, c, size * 0.5);
-  gradient.addColorStop(0, 'rgba(255, 244, 222, 0.02)');
-  gradient.addColorStop(0.55, 'rgba(255, 240, 214, 0.07)');
-  gradient.addColorStop(0.86, 'rgba(255, 228, 186, 0.2)');
-  gradient.addColorStop(0.945, 'rgba(255, 214, 140, 0.6)');
-  gradient.addColorStop(0.985, 'rgba(255, 246, 220, 0.28)');
-  gradient.addColorStop(1, 'rgba(255, 240, 214, 0)');
-  ctx.fillStyle = gradient;
-  ctx.beginPath();
-  ctx.arc(c, c, size / 2, 0, Math.PI * 2);
-  ctx.fill();
-  // The two blade shadows, so the disc still reads as a prop at speed.
-  ctx.globalAlpha = 0.22;
-  ctx.fillStyle = '#2a2a2e';
-  ctx.fillRect(c - 9, c - size * 0.47, 18, size * 0.94);
-  ctx.globalAlpha = 1;
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
-}
-
-function glowSprite(color, size, opacity = 0.9) {
-  const sprite = new THREE.Sprite(
-    new THREE.SpriteMaterial({
-      map: glowTexture(128),
-      color,
-      transparent: true,
-      opacity,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    }),
-  );
-  sprite.scale.set(size, size, 1);
-  return sprite;
-}
-
 /**
  * Build one aircraft. `paint` overrides the livery (used for the crimson rival), and `decals`
  * turns the fuselage text on or off.
  */
-export function createAircraft({ paint = null, decals = true, shadow = false } = {}) {
+export function createAircraft(options = {}) {
+  const { paint = null, decals = true, shadow = false } = options;
   const group = new THREE.Group();
   group.name = 'Courier';
 
@@ -417,4 +352,72 @@ export function createContactShadow() {
   mesh.rotation.x = -Math.PI / 2;
   mesh.name = 'ContactShadow';
   return mesh;
+}
+
+
+// ---- Livery decals, the propeller disc and the glow sprites ----
+function decalTexture(text, sub, accent) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = accent;
+  ctx.fillRect(0, 176, canvas.width, 14);
+  ctx.fillStyle = '#1b2c3d';
+  ctx.font = 'bold 104px "Helvetica Neue", Arial, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText(text, 34, 140);
+  ctx.fillStyle = '#5b4a3a';
+  ctx.font = '500 44px "Helvetica Neue", Arial, sans-serif';
+  ctx.fillText(sub, 40, 232);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+function propDiscTexture() {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, size, size);
+  const c = size / 2;
+  const gradient = ctx.createRadialGradient(c, c, size * 0.08, c, c, size * 0.5);
+  gradient.addColorStop(0, 'rgba(255, 244, 222, 0.02)');
+  gradient.addColorStop(0.55, 'rgba(255, 240, 214, 0.07)');
+  gradient.addColorStop(0.86, 'rgba(255, 228, 186, 0.2)');
+  gradient.addColorStop(0.945, 'rgba(255, 214, 140, 0.6)');
+  gradient.addColorStop(0.985, 'rgba(255, 246, 220, 0.28)');
+  gradient.addColorStop(1, 'rgba(255, 240, 214, 0)');
+  ctx.fillStyle = gradient;
+  ctx.beginPath();
+  ctx.arc(c, c, size / 2, 0, Math.PI * 2);
+  ctx.fill();
+  // The two blade shadows, so the disc still reads as a prop at speed.
+  ctx.globalAlpha = 0.22;
+  ctx.fillStyle = '#2a2a2e';
+  ctx.fillRect(c - 9, c - size * 0.47, 18, size * 0.94);
+  ctx.globalAlpha = 1;
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+function glowSprite(color, size, opacity = 0.9) {
+  const sprite = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: glowTexture(128),
+      color,
+      transparent: true,
+      opacity,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    }),
+  );
+  sprite.scale.set(size, size, 1);
+  return sprite;
 }

@@ -2,8 +2,6 @@
 // the pass, the aircraft's flight model, the camera rigs, the palette and the five sorties.
 // Units are metres, seconds and radians; the HUD converts to feet, knots and feet per minute.
 
-export const SEED = 20261220;
-
 export const WORLD = {
   size: 11000, // the terrain square, metres, centred on the airstrip
   segments: 216, // heightfield resolution: 216 × 216 quads
@@ -175,3 +173,7 @@ export const SORTIES = [
     drop: false,
   },
 ];
+
+
+// The seed under the mountain: the terrain, clouds, trees and birds all derive from it.
+export const SEED = 20261220;

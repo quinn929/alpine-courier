@@ -7,22 +7,6 @@
 import * as THREE from 'three';
 import { CAMERA } from './config.js';
 
-const PANEL_W = 1400;
-const PANEL_H = 520;
-// The canvas is drawn at 0.75× the logical panel: 1050 × 390 pixels is still sharper than the panel
-// is wide on a 1280 × 720 screen, and a third lighter to upload every redraw.
-const PANEL_SCALE = 0.75;
-const FONT = '"Helvetica Neue", "Inter", Arial, sans-serif';
-const CYAN = '#9fe8ff';
-const ICE = '#eafcff';
-const AMBER = '#ffc46b';
-const ALARM = '#ff6a54';
-const GREEN = '#8affc0';
-
-const KT = 1.94384;
-const FT = 3.28084;
-const FPM = 196.85;
-
 function circle(ctx, x, y, r, fill, stroke, width = 2) {
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -538,3 +522,21 @@ export function createCockpit(camera) {
 
 /** The eye point in aircraft space, exported so the camera rig and the shots agree. */
 export const COCKPIT_EYE = CAMERA.cockpitEye;
+
+
+// ---- Panel geometry, palette and unit conversions shared by every gauge above ----
+const PANEL_W = 1400;
+const PANEL_H = 520;
+// The canvas is drawn at 0.75× the logical panel: 1050 × 390 pixels is still sharper than the panel
+// is wide on a 1280 × 720 screen, and a third lighter to upload every redraw.
+const PANEL_SCALE = 0.75;
+const FONT = '"Helvetica Neue", "Inter", Arial, sans-serif';
+const CYAN = '#9fe8ff';
+const ICE = '#eafcff';
+const AMBER = '#ffc46b';
+const ALARM = '#ff6a54';
+const GREEN = '#8affc0';
+
+const KT = 1.94384;
+const FT = 3.28084;
+const FPM = 196.85;

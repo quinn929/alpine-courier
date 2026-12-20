@@ -6,58 +6,12 @@ import * as THREE from 'three';
 import { COLORS, WORLD } from './config.js';
 import { mulberry32 } from './rng.js';
 
-export const SUN = { azimuth: 196, elevation: 13.5 }; // degrees: south-south-west, clear of the southern range
-
 /** A unit vector pointing at the sun, in the game's axes (heading 0 = −Z, 180 = +Z). */
 export function sunDirection() {
   const az = (SUN.azimuth * Math.PI) / 180;
   const el = (SUN.elevation * Math.PI) / 180;
   return new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)).normalize();
 }
-
-const SKY_VERTEX = `
-varying vec3 vDir;
-void main() {
-  vDir = position;
-  vec4 mv = modelViewMatrix * vec4(position, 1.0);
-  gl_Position = projectionMatrix * mv;
-}`;
-
-const SKY_FRAGMENT = `
-uniform vec3 uZenith;
-uniform vec3 uMid;
-uniform vec3 uHorizon;
-uniform vec3 uLow;
-uniform vec3 uSunColor;
-uniform vec3 uGlowColor;
-uniform vec3 uSunDir;
-uniform float uNight;
-varying vec3 vDir;
-
-void main() {
-  vec3 dir = normalize(vDir);
-  float h = dir.y;
-  vec3 sky = mix(uHorizon, uMid, smoothstep(-0.02, 0.26, h));
-  sky = mix(sky, uZenith, smoothstep(0.2, 0.9, h));
-  sky = mix(sky, uLow, smoothstep(0.1, -0.2, h));
-
-  // The sun: a hot core, an amber corona and a wide warm veil across the haze.
-  float d = max(dot(dir, normalize(uSunDir)), 0.0);
-  sky += uSunColor * pow(d, 900.0) * 1.6;
-  sky += uGlowColor * pow(d, 34.0) * 0.5;
-  sky += uGlowColor * pow(d, 5.0) * 0.14;
-  sky += uGlowColor * pow(d, 1.6) * 0.03;
-
-  // A band of warm light lying along the horizon under the sun.
-  float band = exp(-pow((h - 0.015) * 26.0, 2.0)) * pow(max(dot(normalize(vec3(dir.x, 0.0, dir.z)), normalize(vec3(uSunDir.x, 0.0, uSunDir.z))), 0.0), 3.0);
-  sky += vec3(1.0, 0.5, 0.24) * band * 0.26 * (1.0 - uNight * 0.86);
-
-  // Night: keep a little moon-blue in the gradient rather than going black.
-  sky = mix(sky, vec3(0.015, 0.028, 0.06), uNight * 0.86);
-  // The uniforms are linear-sRGB; a raw ShaderMaterial writes straight to the framebuffer, so
-  // encode to sRGB here rather than letting the dome come out almost black.
-  gl_FragColor = vec4(pow(max(sky, vec3(0.0)), vec3(0.4545)), 1.0);
-}`;
 
 function cloudTexture(lit) {
   const size = 256;
@@ -252,3 +206,51 @@ export function buildSky(scene, renderer) {
     },
   };
 }
+
+
+// ---- The sun's bearing and the sky-dome shader sources ----
+export const SUN = { azimuth: 196, elevation: 13.5 }; // degrees: south-south-west, clear of the southern range
+
+const SKY_VERTEX = `
+varying vec3 vDir;
+void main() {
+  vDir = position;
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  gl_Position = projectionMatrix * mv;
+}`;
+
+const SKY_FRAGMENT = `
+uniform vec3 uZenith;
+uniform vec3 uMid;
+uniform vec3 uHorizon;
+uniform vec3 uLow;
+uniform vec3 uSunColor;
+uniform vec3 uGlowColor;
+uniform vec3 uSunDir;
+uniform float uNight;
+varying vec3 vDir;
+
+void main() {
+  vec3 dir = normalize(vDir);
+  float h = dir.y;
+  vec3 sky = mix(uHorizon, uMid, smoothstep(-0.02, 0.26, h));
+  sky = mix(sky, uZenith, smoothstep(0.2, 0.9, h));
+  sky = mix(sky, uLow, smoothstep(0.1, -0.2, h));
+
+  // The sun: a hot core, an amber corona and a wide warm veil across the haze.
+  float d = max(dot(dir, normalize(uSunDir)), 0.0);
+  sky += uSunColor * pow(d, 900.0) * 1.6;
+  sky += uGlowColor * pow(d, 34.0) * 0.5;
+  sky += uGlowColor * pow(d, 5.0) * 0.14;
+  sky += uGlowColor * pow(d, 1.6) * 0.03;
+
+  // A band of warm light lying along the horizon under the sun.
+  float band = exp(-pow((h - 0.015) * 26.0, 2.0)) * pow(max(dot(normalize(vec3(dir.x, 0.0, dir.z)), normalize(vec3(uSunDir.x, 0.0, uSunDir.z))), 0.0), 3.0);
+  sky += vec3(1.0, 0.5, 0.24) * band * 0.26 * (1.0 - uNight * 0.86);
+
+  // Night: keep a little moon-blue in the gradient rather than going black.
+  sky = mix(sky, vec3(0.015, 0.028, 0.06), uNight * 0.86);
+  // The uniforms are linear-sRGB; a raw ShaderMaterial writes straight to the framebuffer, so
+  // encode to sRGB here rather than letting the dome come out almost black.
+  gl_FragColor = vec4(pow(max(sky, vec3(0.0)), vec3(0.4545)), 1.0);
+}`;

@@ -8,22 +8,36 @@ import { COLORS, RUNWAY } from './config.js';
 import { mulberry32 } from './rng.js';
 import { terrainHeight } from './terrain.js';
 
-export function glowTexture(size = 128) {
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  const gradient = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-  gradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
-  gradient.addColorStop(0.16, 'rgba(255, 246, 214, 0.95)');
-  gradient.addColorStop(0.38, 'rgba(255, 196, 120, 0.5)');
-  gradient.addColorStop(0.7, 'rgba(255, 150, 90, 0.12)');
-  gradient.addColorStop(1, 'rgba(255, 140, 80, 0)');
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, size, size);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
+function buildRunway() {
+  const group = new THREE.Group();
+  group.name = 'Runway18';
+  const surface = new THREE.Mesh(
+    new THREE.PlaneGeometry(RUNWAY.width, RUNWAY.length, 1, 1),
+    new THREE.MeshLambertMaterial({ map: runwayTexture() }),
+  );
+  surface.rotation.x = -Math.PI / 2;
+  surface.position.set(RUNWAY.center.x, RUNWAY.elevation + 0.12, RUNWAY.center.z);
+  surface.name = 'RunwaySurface';
+  group.add(surface);
+
+  // A gravel shoulder so the asphalt does not float on the snow.
+  const shoulder = new THREE.Mesh(
+    new THREE.PlaneGeometry(RUNWAY.width + 26, RUNWAY.length + 50),
+    new THREE.MeshLambertMaterial({ color: '#6a6459' }),
+  );
+  shoulder.rotation.x = -Math.PI / 2;
+  shoulder.position.set(RUNWAY.center.x, RUNWAY.elevation + 0.04, RUNWAY.center.z);
+  group.add(shoulder);
+
+  // The apron in front of the buildings, east of the strip.
+  const apron = new THREE.Mesh(
+    new THREE.PlaneGeometry(120, 90),
+    new THREE.MeshLambertMaterial({ color: '#575a5f' }),
+  );
+  apron.rotation.x = -Math.PI / 2;
+  apron.position.set(96, RUNWAY.elevation + 0.07, 250);
+  group.add(apron);
+  return group;
 }
 
 /** The runway surface: asphalt, edge lines, centreline, threshold bars, TDZ blocks, numbers. */
@@ -106,38 +120,6 @@ function runwayTexture() {
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
   return texture;
-}
-
-function buildRunway() {
-  const group = new THREE.Group();
-  group.name = 'Runway18';
-  const surface = new THREE.Mesh(
-    new THREE.PlaneGeometry(RUNWAY.width, RUNWAY.length, 1, 1),
-    new THREE.MeshLambertMaterial({ map: runwayTexture() }),
-  );
-  surface.rotation.x = -Math.PI / 2;
-  surface.position.set(RUNWAY.center.x, RUNWAY.elevation + 0.12, RUNWAY.center.z);
-  surface.name = 'RunwaySurface';
-  group.add(surface);
-
-  // A gravel shoulder so the asphalt does not float on the snow.
-  const shoulder = new THREE.Mesh(
-    new THREE.PlaneGeometry(RUNWAY.width + 26, RUNWAY.length + 50),
-    new THREE.MeshLambertMaterial({ color: '#6a6459' }),
-  );
-  shoulder.rotation.x = -Math.PI / 2;
-  shoulder.position.set(RUNWAY.center.x, RUNWAY.elevation + 0.04, RUNWAY.center.z);
-  group.add(shoulder);
-
-  // The apron in front of the buildings, east of the strip.
-  const apron = new THREE.Mesh(
-    new THREE.PlaneGeometry(120, 90),
-    new THREE.MeshLambertMaterial({ color: '#575a5f' }),
-  );
-  apron.rotation.x = -Math.PI / 2;
-  apron.position.set(96, RUNWAY.elevation + 0.07, 250);
-  group.add(apron);
-  return group;
 }
 
 /** One Points cloud carries every lamp: white edge, green/red threshold, amber approach, PAPI. */
@@ -487,4 +469,24 @@ export function buildAirstrip(scene) {
 /** The plateau height at a building's foot, so nothing floats above the levelled ground. */
 export function stripGround(x, z) {
   return Math.max(RUNWAY.elevation, terrainHeight(x, z));
+}
+
+
+// ---- The additive glow sprite every lamp, window and nav light shares ----
+export function glowTexture(size = 128) {
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const gradient = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  gradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
+  gradient.addColorStop(0.16, 'rgba(255, 246, 214, 0.95)');
+  gradient.addColorStop(0.38, 'rgba(255, 196, 120, 0.5)');
+  gradient.addColorStop(0.7, 'rgba(255, 150, 90, 0.12)');
+  gradient.addColorStop(1, 'rgba(255, 140, 80, 0)');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, size, size);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
 }

@@ -7,106 +7,6 @@
 import { HUD, SORTIES } from './config.js';
 import { clamp, deg } from './rng.js';
 
-const W = 1280;
-const H = 720;
-const FONT = HUD.font;
-
-function font(size, weight = '600') {
-  return `${weight} ${size}px ${FONT}`;
-}
-
-function roundRect(ctx, x, y, w, h, r) {
-  const radius = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + radius, y);
-  ctx.lineTo(x + w - radius, y);
-  ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
-  ctx.lineTo(x + w, y + h - radius);
-  ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
-  ctx.lineTo(x + radius, y + h);
-  ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
-  ctx.lineTo(x, y + radius);
-  ctx.quadraticCurveTo(x, y, x + radius, y);
-  ctx.closePath();
-}
-
-function glassPanel(ctx, x, y, w, h, alpha = 0.55) {
-  ctx.save();
-  roundRect(ctx, x, y, w, h, 8);
-  ctx.fillStyle = `rgba(6, 15, 24, ${alpha})`;
-  ctx.fill();
-  ctx.strokeStyle = HUD.edge;
-  ctx.lineWidth = 1.4;
-  ctx.stroke();
-  // A hairline of light along the top edge, like the bezel catching the sun.
-  ctx.beginPath();
-  ctx.moveTo(x + 10, y + 1.4);
-  ctx.lineTo(x + w - 10, y + 1.4);
-  ctx.strokeStyle = 'rgba(200, 244, 255, 0.28)';
-  ctx.lineWidth = 1.2;
-  ctx.stroke();
-  ctx.restore();
-}
-
-function glowText(ctx, text, x, y, size, color, align = 'center', weight = '700', blur = 12) {
-  ctx.save();
-  ctx.font = font(size, weight);
-  ctx.textAlign = align;
-  ctx.textBaseline = 'middle';
-  ctx.shadowColor = color;
-  ctx.shadowBlur = blur;
-  ctx.fillStyle = color;
-  ctx.fillText(text, x, y);
-  ctx.restore();
-}
-
-/** Big readouts get a dark rim first, so a white number stays readable over snow or a white cloud. */
-function strongText(ctx, text, x, y, size, color, align = 'left', weight = '700') {
-  ctx.save();
-  ctx.font = font(size, weight);
-  ctx.textAlign = align;
-  ctx.textBaseline = 'middle';
-  ctx.lineWidth = Math.max(3, size * 0.12);
-  ctx.strokeStyle = 'rgba(4, 10, 17, 0.88)';
-  ctx.lineJoin = 'round';
-  ctx.strokeText(text, x, y);
-  ctx.shadowColor = color;
-  ctx.shadowBlur = 14;
-  ctx.fillStyle = color;
-  ctx.fillText(text, x, y);
-  ctx.restore();
-}
-
-function label(ctx, text, x, y, size = 13, color = HUD.dim, align = 'left', weight = '700', tracking = 2) {
-  ctx.save();
-  ctx.font = font(size, weight);
-  ctx.textAlign = align;
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = color;
-  if (tracking && ctx.letterSpacing !== undefined) ctx.letterSpacing = `${tracking}px`;
-  ctx.fillText(text, x, y);
-  ctx.restore();
-}
-
-function bar(ctx, x, y, w, h, value, color, track = 'rgba(6, 16, 26, 0.7)') {
-  ctx.save();
-  roundRect(ctx, x, y, w, h, h / 2);
-  ctx.fillStyle = track;
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(168, 236, 255, 0.26)';
-  ctx.lineWidth = 1;
-  ctx.stroke();
-  const width = Math.max(0, Math.min(1, value)) * (w - 4);
-  if (width > 0) {
-    roundRect(ctx, x + 2, y + 2, width, h - 4, (h - 4) / 2);
-    ctx.fillStyle = color;
-    ctx.shadowColor = color;
-    ctx.shadowBlur = 9;
-    ctx.fill();
-  }
-  ctx.restore();
-}
-
 function headingTape(ctx, headingDeg, wide = true) {
   const cx = W / 2;
   const y = 30;
@@ -878,3 +778,106 @@ export function createHud(canvas) {
     },
   };
 }
+
+
+// ---- Drawing helpers: type, glass panels, glowing text, bars ----
+function font(size, weight = '600') {
+  return `${weight} ${size}px ${FONT}`;
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  const radius = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.lineTo(x + w - radius, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+  ctx.lineTo(x + w, y + h - radius);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+  ctx.lineTo(x + radius, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+  ctx.lineTo(x, y + radius);
+  ctx.quadraticCurveTo(x, y, x + radius, y);
+  ctx.closePath();
+}
+
+function glassPanel(ctx, x, y, w, h, alpha = 0.55) {
+  ctx.save();
+  roundRect(ctx, x, y, w, h, 8);
+  ctx.fillStyle = `rgba(6, 15, 24, ${alpha})`;
+  ctx.fill();
+  ctx.strokeStyle = HUD.edge;
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+  // A hairline of light along the top edge, like the bezel catching the sun.
+  ctx.beginPath();
+  ctx.moveTo(x + 10, y + 1.4);
+  ctx.lineTo(x + w - 10, y + 1.4);
+  ctx.strokeStyle = 'rgba(200, 244, 255, 0.28)';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function glowText(ctx, text, x, y, size, color, align = 'center', weight = '700', blur = 12) {
+  ctx.save();
+  ctx.font = font(size, weight);
+  ctx.textAlign = align;
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = color;
+  ctx.shadowBlur = blur;
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+/** Big readouts get a dark rim first, so a white number stays readable over snow or a white cloud. */
+function strongText(ctx, text, x, y, size, color, align = 'left', weight = '700') {
+  ctx.save();
+  ctx.font = font(size, weight);
+  ctx.textAlign = align;
+  ctx.textBaseline = 'middle';
+  ctx.lineWidth = Math.max(3, size * 0.12);
+  ctx.strokeStyle = 'rgba(4, 10, 17, 0.88)';
+  ctx.lineJoin = 'round';
+  ctx.strokeText(text, x, y);
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 14;
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+function label(ctx, text, x, y, size = 13, color = HUD.dim, align = 'left', weight = '700', tracking = 2) {
+  ctx.save();
+  ctx.font = font(size, weight);
+  ctx.textAlign = align;
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = color;
+  if (tracking && ctx.letterSpacing !== undefined) ctx.letterSpacing = `${tracking}px`;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+function bar(ctx, x, y, w, h, value, color, track = 'rgba(6, 16, 26, 0.7)') {
+  ctx.save();
+  roundRect(ctx, x, y, w, h, h / 2);
+  ctx.fillStyle = track;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(168, 236, 255, 0.26)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  const width = Math.max(0, Math.min(1, value)) * (w - 4);
+  if (width > 0) {
+    roundRect(ctx, x + 2, y + 2, width, h - 4, (h - 4) / 2);
+    ctx.fillStyle = color;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 9;
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+// ---- The 1280 × 720 design space and its typeface ----
+const W = 1280;
+const H = 720;
+const FONT = HUD.font;

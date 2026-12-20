@@ -8,63 +8,6 @@ import { mulberry32 } from './rng.js';
 import { glowTexture } from './airstrip.js';
 import { terrainHeight } from './terrain.js';
 
-const GATE_RADIUS = 46;
-const BULLSEYE = 0.34; // inside this fraction of the radius the gate counts as a bullseye
-
-// Route tables. x/z are metres on the mountain, y is the gate's height above the ground under it;
-// the last leg of every sortie is a landing somewhere on the 18/36 strip.
-const ROUTES = {
-  'pass-run': [
-    { x: 0, z: -1780, up: 240 },
-    { x: 1180, z: -2560, up: 320 },
-    { x: 2420, z: -1520, up: 360 },
-    { x: 1560, z: -260, up: 300 },
-    { x: -760, z: -740, up: 340 },
-    { x: -520, z: -2680, up: 300 },
-  ],
-  'glacier-drop': [
-    { x: 0, z: -1250, up: 220 },
-    { x: -1180, z: -1980, up: 300 },
-    { x: -2260, z: -1560, up: 330 },
-    { x: -2680, z: -420, up: 300 },
-  ],
-  'crosswind-strip': [
-    { x: 0, z: -4300, up: 320 },
-    { x: 90, z: -3000, up: 260 },
-    { x: 60, z: -1960, up: 170 },
-    { x: 0, z: -1020, up: 96 },
-  ],
-  'ridge-sprint': [
-    { x: 620, z: -1240, up: 230 },
-    { x: 1520, z: -2100, up: 330 },
-    { x: 2520, z: -1440, up: 400 },
-    { x: 2900, z: -80, up: 380 },
-    { x: 2380, z: 1240, up: 340 },
-    { x: 1180, z: 2060, up: 300 },
-    { x: -220, z: 2180, up: 260 },
-    { x: -900, z: 960, up: 220 },
-  ],
-  'night-beacon': [
-    { x: 0, z: -1620, up: 200 },
-    { x: -1080, z: -2320, up: 300 },
-    { x: -2140, z: -1180, up: 320 },
-    { x: -1520, z: 620, up: 280 },
-    { x: -180, z: 1420, up: 220 },
-  ],
-};
-
-// The last gate before the numbers: a stabilised approach to runway 18 from the north.
-const APPROACH = { x: 0, z: -1720, up: 120 };
-export const CAMP = { x: -2380, z: 190 };
-
-/** The direction from gate i to gate i+1, used to stand each gate across the route. */
-function normalBetween(a, b) {
-  const dx = b.x - a.x;
-  const dz = b.z - a.z;
-  const length = Math.hypot(dx, dz) || 1;
-  return new THREE.Vector3(dx / length, 0, dz / length);
-}
-
 /** Lay out one sortie: a runway start, the gates and the approach gate. Pure, no meshes. */
 export function describeSortie(index) {
   const def = SORTIES[index] ?? SORTIES[0];
@@ -418,4 +361,63 @@ export function createGuideBeads(scene) {
       geometry.attributes.color.needsUpdate = true;
     },
   };
+}
+
+
+// ---- Gate geometry, the route tables and the rescue camp ----
+const GATE_RADIUS = 46;
+const BULLSEYE = 0.34; // inside this fraction of the radius the gate counts as a bullseye
+
+// Route tables. x/z are metres on the mountain, y is the gate's height above the ground under it;
+// the last leg of every sortie is a landing somewhere on the 18/36 strip.
+const ROUTES = {
+  'pass-run': [
+    { x: 0, z: -1780, up: 240 },
+    { x: 1180, z: -2560, up: 320 },
+    { x: 2420, z: -1520, up: 360 },
+    { x: 1560, z: -260, up: 300 },
+    { x: -760, z: -740, up: 340 },
+    { x: -520, z: -2680, up: 300 },
+  ],
+  'glacier-drop': [
+    { x: 0, z: -1250, up: 220 },
+    { x: -1180, z: -1980, up: 300 },
+    { x: -2260, z: -1560, up: 330 },
+    { x: -2680, z: -420, up: 300 },
+  ],
+  'crosswind-strip': [
+    { x: 0, z: -4300, up: 320 },
+    { x: 90, z: -3000, up: 260 },
+    { x: 60, z: -1960, up: 170 },
+    { x: 0, z: -1020, up: 96 },
+  ],
+  'ridge-sprint': [
+    { x: 620, z: -1240, up: 230 },
+    { x: 1520, z: -2100, up: 330 },
+    { x: 2520, z: -1440, up: 400 },
+    { x: 2900, z: -80, up: 380 },
+    { x: 2380, z: 1240, up: 340 },
+    { x: 1180, z: 2060, up: 300 },
+    { x: -220, z: 2180, up: 260 },
+    { x: -900, z: 960, up: 220 },
+  ],
+  'night-beacon': [
+    { x: 0, z: -1620, up: 200 },
+    { x: -1080, z: -2320, up: 300 },
+    { x: -2140, z: -1180, up: 320 },
+    { x: -1520, z: 620, up: 280 },
+    { x: -180, z: 1420, up: 220 },
+  ],
+};
+
+// The last gate before the numbers: a stabilised approach to runway 18 from the north.
+const APPROACH = { x: 0, z: -1720, up: 120 };
+export const CAMP = { x: -2380, z: 190 };
+
+/** The direction from gate i to gate i+1, used to stand each gate across the route. */
+function normalBetween(a, b) {
+  const dx = b.x - a.x;
+  const dz = b.z - a.z;
+  const length = Math.hypot(dx, dz) || 1;
+  return new THREE.Vector3(dx / length, 0, dz / length);
 }

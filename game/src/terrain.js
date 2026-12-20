@@ -7,70 +7,6 @@ import * as THREE from 'three';
 import { COLORS, RUNWAY, WORLD } from './config.js';
 import { clamp, fbm2, hash2, lerp, mulberry32, ridged2, smoothstep } from './rng.js';
 
-// The named peaks around Kessel Pass. Each is a soft cone added to the ridge field, so the range
-// has landmarks a pilot can steer by instead of an even carpet of noise.
-export const PEAKS = [
-  { name: 'Weisshorn', x: 2050, z: -3250, radius: 2350, height: 1180 },
-  { name: 'Kessel Nadel', x: -2900, z: -1900, radius: 1950, height: 1010 },
-  { name: 'Silberkamm', x: 3300, z: 900, radius: 2500, height: 990 },
-  { name: 'Hochwacht', x: -1900, z: 3100, radius: 2150, height: 930 },
-  { name: 'Firnkar', x: 700, z: 4100, radius: 1900, height: 1050 },
-  { name: 'Grauhorn', x: -3900, z: 400, radius: 2200, height: 880 },
-];
-
-// The gorge the glacier drains down, west of the strip: a polyline the ground is carved along.
-const RIVER = [
-  { x: -1500, z: -3400 },
-  { x: -1780, z: -2100 },
-  { x: -2120, z: -900 },
-  { x: -2050, z: 500 },
-  { x: -1760, z: 2000 },
-  { x: -1280, z: 3400 },
-];
-
-export const LAKE = { x: -2160, z: -700, radius: 760, level: WORLD.lakeLevel };
-
-// Three ridge bands lift a slow aircraft: their crest lines are where the wind is forced up.
-export const RIDGE_BANDS = [
-  { a: { x: -1250, z: -2620 }, b: { x: 950, z: -2380 }, width: 300, lift: 7.2, name: 'NORTH RIDGE' },
-  { a: { x: 1420, z: -1380 }, b: { x: 2560, z: 340 }, width: 340, lift: 7.8, name: 'SILBER RIDGE' },
-  { a: { x: -1620, z: 1180 }, b: { x: -520, z: 2650 }, width: 300, lift: 6.6, name: 'WEST RIDGE' },
-];
-
-/** Distance from (x, z) to the strip's centreline, and how far along it that point lies. */
-export function runwayFrame(x, z) {
-  const dx = x - RUNWAY.center.x;
-  const dz = z - RUNWAY.center.z;
-  // Runway 18 points along +Z; "along" is measured from the 36 threshold to the 18 threshold.
-  return { across: dx, along: dz, length: Math.abs(dz), lateral: Math.abs(dx) };
-}
-
-export function isOnRunway(x, z, margin = 0) {
-  const dx = Math.abs(x - RUNWAY.center.x);
-  const dz = Math.abs(z - RUNWAY.center.z);
-  return dx <= RUNWAY.width / 2 + margin && dz <= RUNWAY.length / 2;
-}
-
-function distanceToSegment(x, z, a, b) {
-  const vx = b.x - a.x;
-  const vz = b.z - a.z;
-  const wx = x - a.x;
-  const wz = z - a.z;
-  const len2 = vx * vx + vz * vz;
-  const t = len2 === 0 ? 0 : clamp((wx * vx + wz * vz) / len2, 0, 1);
-  const px = a.x + vx * t;
-  const pz = a.z + vz * t;
-  return { distance: Math.hypot(x - px, z - pz), t };
-}
-
-function distanceToRiver(x, z) {
-  let best = Infinity;
-  for (let i = 0; i < RIVER.length - 1; i += 1) {
-    best = Math.min(best, distanceToSegment(x, z, RIVER[i], RIVER[i + 1]).distance);
-  }
-  return best;
-}
-
 /** The ground height at (x, z) in metres. Pure: the same answer for the mesh, the physics and shots. */
 export function terrainHeight(x, z) {
   const broad = fbm2(x * 0.00039 + 11.2, z * 0.00039 - 4.7, 5, 2.06, 0.5, 11);
@@ -105,6 +41,40 @@ export function terrainHeight(x, z) {
   // A last metre of roughness so the strip itself is not a billiard table.
   const detail = fbm2(x * 0.013, z * 0.013, 2, 2.2, 0.5, 91) - 0.5;
   return h + detail * 2.2 * (1 - flatten * 0.95);
+}
+
+/** Distance from (x, z) to the strip's centreline, and how far along it that point lies. */
+export function runwayFrame(x, z) {
+  const dx = x - RUNWAY.center.x;
+  const dz = z - RUNWAY.center.z;
+  // Runway 18 points along +Z; "along" is measured from the 36 threshold to the 18 threshold.
+  return { across: dx, along: dz, length: Math.abs(dz), lateral: Math.abs(dx) };
+}
+
+export function isOnRunway(x, z, margin = 0) {
+  const dx = Math.abs(x - RUNWAY.center.x);
+  const dz = Math.abs(z - RUNWAY.center.z);
+  return dx <= RUNWAY.width / 2 + margin && dz <= RUNWAY.length / 2;
+}
+
+function distanceToSegment(x, z, a, b) {
+  const vx = b.x - a.x;
+  const vz = b.z - a.z;
+  const wx = x - a.x;
+  const wz = z - a.z;
+  const len2 = vx * vx + vz * vz;
+  const t = len2 === 0 ? 0 : clamp((wx * vx + wz * vz) / len2, 0, 1);
+  const px = a.x + vx * t;
+  const pz = a.z + vz * t;
+  return { distance: Math.hypot(x - px, z - pz), t };
+}
+
+function distanceToRiver(x, z) {
+  let best = Infinity;
+  for (let i = 0; i < RIVER.length - 1; i += 1) {
+    best = Math.min(best, distanceToSegment(x, z, RIVER[i], RIVER[i + 1]).distance);
+  }
+  return best;
 }
 
 /** A finite-difference gradient, for tree placement and the snow/rock split. */
@@ -399,3 +369,34 @@ export function clearOfGround(x, z, clearance) {
 }
 
 export { distanceToSegment, hash2 };
+
+
+// The named peaks around Kessel Pass. Each is a soft cone added to the ridge field, so the range
+// has landmarks a pilot can steer by instead of an even carpet of noise.
+export const PEAKS = [
+  { name: 'Weisshorn', x: 2050, z: -3250, radius: 2350, height: 1180 },
+  { name: 'Kessel Nadel', x: -2900, z: -1900, radius: 1950, height: 1010 },
+  { name: 'Silberkamm', x: 3300, z: 900, radius: 2500, height: 990 },
+  { name: 'Hochwacht', x: -1900, z: 3100, radius: 2150, height: 930 },
+  { name: 'Firnkar', x: 700, z: 4100, radius: 1900, height: 1050 },
+  { name: 'Grauhorn', x: -3900, z: 400, radius: 2200, height: 880 },
+];
+
+// The gorge the glacier drains down, west of the strip: a polyline the ground is carved along.
+const RIVER = [
+  { x: -1500, z: -3400 },
+  { x: -1780, z: -2100 },
+  { x: -2120, z: -900 },
+  { x: -2050, z: 500 },
+  { x: -1760, z: 2000 },
+  { x: -1280, z: 3400 },
+];
+
+export const LAKE = { x: -2160, z: -700, radius: 760, level: WORLD.lakeLevel };
+
+// Three ridge bands lift a slow aircraft: their crest lines are where the wind is forced up.
+export const RIDGE_BANDS = [
+  { a: { x: -1250, z: -2620 }, b: { x: 950, z: -2380 }, width: 300, lift: 7.2, name: 'NORTH RIDGE' },
+  { a: { x: 1420, z: -1380 }, b: { x: 2560, z: 340 }, width: 340, lift: 7.8, name: 'SILBER RIDGE' },
+  { a: { x: -1620, z: 1180 }, b: { x: -520, z: 2650 }, width: 300, lift: 6.6, name: 'WEST RIDGE' },
+];
