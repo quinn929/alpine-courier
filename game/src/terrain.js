@@ -380,6 +380,7 @@ export const PEAKS = [
   { name: 'Hochwacht', x: -1900, z: 3100, radius: 2150, height: 930 },
   { name: 'Firnkar', x: 700, z: 4100, radius: 1900, height: 1050 },
   { name: 'Grauhorn', x: -3900, z: 400, radius: 2200, height: 880 },
+  { name: 'Kessel Horn', x: 780, z: 3060, radius: 1150, height: 820 },
 ];
 
 // The gorge the glacier drains down, west of the strip: a polyline the ground is carved along.

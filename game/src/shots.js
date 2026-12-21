@@ -107,7 +107,7 @@ function coverShot(game) {
   placeGate(game, 2, new THREE.Vector3(0, RUNWAY.elevation + 50, -520), new THREE.Vector3(0, 0, 1));
   // A second, cooler gate waits far down the centreline, so the course reads as a run of gates.
   placeGate(game, 3, new THREE.Vector3(0, RUNWAY.elevation + 122, 60), new THREE.Vector3(0, 0, 1));
-  poseRival(game, { x: 20, y: RUNWAY.elevation + 45, z: -596, heading: 181, bank: 0.24, pitch: 0.04 });
+  poseRival(game, { x: 12, y: RUNWAY.elevation + 41, z: -664, heading: 179, bank: 0.34, pitch: 0.06 });
   chasePose(game, { back: 17.5, up: 6.0, side: 6.8, fov: 58, frame: { x: -0.27, y: -0.23 }, aim: 30, aimUp: -2.5 });
   clearMessage(game);
   game.toast('BULLSEYE  +1,215');
