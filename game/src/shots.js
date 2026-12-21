@@ -92,7 +92,7 @@ function clearMessage(game) {
 }
 
 /**
- * The cover: PASS RUN on its real final leg, two hundred metres short of the approach gate that
+ * The cover: PASS RUN on its real final leg, 190 metres short of the approach gate that
  * belongs to the route. Six bullseyes have been flown (that is the 11,070 on the score panel), the
  * sun sits to the right of the ring, and the lit runway runs away through it.
  */
@@ -108,8 +108,8 @@ function coverShot(game) {
   const gate = game.mission.rings[progress.passed];
   const plane = {
     x: gate.position.x,
-    y: gate.position.y - 12,
-    z: gate.position.z - 265,
+    y: gate.position.y - 14,
+    z: gate.position.z - 190,
     heading: 180,
     bank: -0.28,
     pitch: -0.01,
