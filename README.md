@@ -17,9 +17,9 @@ build step and no network request.
 | # | Sortie | What it asks |
 |---|---|---|
 | 01 | **PASS RUN** | Seven glowing gates over the col, then a landing at Kessel Pass. |
-| 02 | **GLACIER DROP** | Fly the gorge and put the mail sack on the camp pad with `G`, then get home. |
-| 03 | **CROSSWIND STRIP** | 18 m/s across runway 18: four approach gates and one chance at the numbers. |
-| 04 | **RIDGE SPRINT** | Race the red courier along the sawtooth — eight gates, three minutes. |
+| 02 | **GLACIER DROP** | Fly four gates to the glacier shelf, put the mail sack on the camp pad with `G`, then get home. |
+| 03 | **CROSSWIND STRIP** | 17 m/s across runway 18: three route gates, the approach ring, and one chance at the numbers. |
+| 04 | **RIDGE SPRINT** | Race the red courier along the sawtooth — eight gates, five minutes. |
 | 05 | **NIGHT BEACON** | The last run of the day: five lit gates and a black-hole landing. |
 
 Every sortie is flown with the same airframe and the same rules: fuel burns with the throttle, the
@@ -73,8 +73,12 @@ itself is plain ES modules. Nothing is installed and nothing is fetched at run t
 | `audio.js` | Web Audio engine, wind, chimes, stall horn, touchdown and crash |
 | `shots.js` | the deterministic `?shot=` scenes behind `screenshots/` |
 
-The screenshots are real renders of the game's own code, taken at 1280 × 720 through headless
-Chrome with `?shot=flight|cockpit|title|complete&seed=1` (see `shots.json`).
+The three screenshots are real renders of the game's own code, taken at 1280 × 720 through
+headless Chrome from real sortie states: the cover (`?shot=flight`, PASS RUN on its approach leg
+to the final gate), the crosswind cockpit approach (`?shot=cockpit`, CROSSWIND STRIP on short
+final for runway 18) and the glacier drop (`?shot=drop`, GLACIER DROP with the mail sack under
+its parachute over the camp). `?shot=title|complete|crash` build the menu, touchdown and crash
+cards the same way (see `shots.json`).
 
 ## Hand-in
 

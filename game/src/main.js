@@ -895,5 +895,5 @@ function pump() {
 
 window.__alpine = { game, scene, camera, renderer, loadSortie, beginSortie, toast, effects, rig, input, hud, updateVisuals, render, applyShot, probe: probeScene, frameOn, sky, cockpit, airstrip, terrain, missionWorld, simulate, advance, pump };
 // The screenshot scenes drive the game through the same helpers the loop uses.
-Object.assign(game, { loadSortie, beginSortie, toast, effects, rig, cockpit, missionWorld, hud, frameOn, probe: probeScene, simulate, buildWaypoint, tryDrop });
+Object.assign(game, { loadSortie, beginSortie, completeSortie, toast, effects, rig, cockpit, missionWorld, hud, frameOn, probe: probeScene, simulate, buildWaypoint, tryDrop });
 start();

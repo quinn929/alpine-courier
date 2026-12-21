@@ -133,7 +133,7 @@ function makeGateMesh(ring) {
   return group;
 }
 
-/** The rescue camp on the lake's south shore: tents, a signal fire, a marked drop pad, smoke. */
+/** The rescue camp on the shelf above the glacier lake: tents, a signal fire, a marked drop pad, smoke. */
 function buildCamp(scene) {
   const group = new THREE.Group();
   group.name = 'GlacierCamp';
@@ -388,8 +388,7 @@ const ROUTES = {
   'crosswind-strip': [
     { x: 0, z: -4300, up: 320 },
     { x: 90, z: -3000, up: 260 },
-    { x: 60, z: -1960, up: 170 },
-    { x: 0, z: -1020, up: 96 },
+    { x: 60, z: -2250, up: 170 },
   ],
   'ridge-sprint': [
     { x: 620, z: -1240, up: 230 },
@@ -412,7 +411,7 @@ const ROUTES = {
 
 // The last gate before the numbers: a stabilised approach to runway 18 from the north.
 const APPROACH = { x: 0, z: -1720, up: 120 };
-export const CAMP = { x: -2380, z: 190 };
+export const CAMP = { x: -2200, z: 600 }; // a flat shelf on the south overlook, the glacier lake below it
 
 /** The direction from gate i to gate i+1, used to stand each gate across the route. */
 function normalBetween(a, b) {

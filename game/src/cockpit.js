@@ -384,8 +384,8 @@ function buildShell() {
   const dark = new THREE.MeshLambertMaterial({ color: '#0d1216' });
 
   // Glareshield: the wide lip above the panel that shades the glass.
-  const shield = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.1, 0.42), frame);
-  shield.position.set(0, -0.12, -0.98);
+  const shield = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.07, 0.42), frame);
+  shield.position.set(0, -0.235, -0.98);
   shield.rotation.x = 0.18;
   group.add(shield);
 
@@ -410,13 +410,13 @@ function buildShell() {
   }
 
   const roof = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.08, 0.9), frame);
-  roof.position.set(0, 0.55, -0.62);
+  roof.position.set(0, 0.6, -0.62);
   roof.rotation.x = 0.08;
   group.add(roof);
 
   // The glareshield's lip, seen as a dark band across the top of the windscreen.
-  const eyebrow = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.06, 0.06), dark);
-  eyebrow.position.set(0, 0.12, -1.02);
+  const eyebrow = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.05, 0.06), dark);
+  eyebrow.position.set(0, 0.235, -1.02);
   group.add(eyebrow);
 
   // Centre console and the throttle quadrant on the left.
@@ -439,7 +439,7 @@ function buildShell() {
 
   // Yoke: a stubby U in front of the pilot, moved by roll and pitch.
   const yoke = new THREE.Group();
-  yoke.position.set(0, -0.36, -0.68);
+  yoke.position.set(0, -0.5, -0.66);
   const column = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.024, 0.34, 8), trim);
   column.rotation.x = Math.PI / 2 + 0.25;
   column.position.set(0, -0.08, 0.06);
@@ -517,7 +517,7 @@ export function createCockpit(camera) {
     update(dt, view) {
       shell.yoke.rotation.z = -view.flight.bank * 0.5;
       shell.yoke.rotation.x = view.flight.pitch * 0.35;
-      shell.yoke.position.z = -0.68 + view.flight.pitch * 0.05;
+      shell.yoke.position.z = -0.66 + view.flight.pitch * 0.05;
       shell.leverPivot.rotation.x = -0.5 + view.flight.throttle * 0.9;
       shell.compassCard.rotation.z = -view.flight.heading;
       drawPanel(canvas, view);

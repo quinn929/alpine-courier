@@ -12,7 +12,7 @@ function headingTape(ctx, headingDeg, wide = true) {
   const y = 30;
   const width = wide ? 380 : 300;
   const height = 44;
-  glassPanel(ctx, cx - width / 2, y, width, height, 0.5);
+  glassPanel(ctx, cx - width / 2, y, width, height, 0.66);
   ctx.save();
   ctx.beginPath();
   ctx.rect(cx - width / 2 + 6, y + 4, width - 12, height - 8);
@@ -49,7 +49,7 @@ function headingTape(ctx, headingDeg, wide = true) {
   ctx.closePath();
   ctx.fill();
   ctx.restore();
-  glassPanel(ctx, cx - 54, y + height + 6, 108, 30, 0.72);
+  glassPanel(ctx, cx - 54, y + height + 6, 108, 30, 0.86);
   strongText(ctx, `${String(Math.round(((headingDeg % 360) + 360) % 360)).padStart(3, '0')}°`, cx, y + height + 22, 22, HUD.ice, 'center', '700');
   label(ctx, 'HDG', cx - width / 2 - 8, y + height + 21, 15, HUD.cyan, 'right', '800', 2.5);
 }
@@ -160,7 +160,7 @@ function readoutStack(ctx, side, flight, extra) {
   const labelText = side === 'left' ? 'SPD' : 'ALT';
   const value = side === 'left' ? Math.round(flight.speed * 1.94384) : Math.round(flight.altitude * 3.28084);
   const unit = side === 'left' ? 'KT' : 'FT';
-  glassPanel(ctx, side === 'left' ? x : x - 214, y - 30, 214, side === 'left' ? 104 : 116, 0.62);
+  glassPanel(ctx, side === 'left' ? x : x - 214, y - 30, 214, side === 'left' ? 104 : 116, 0.78);
   label(ctx, labelText, side === 'left' ? x + 16 : x - 16, y - 10, 16, HUD.cyan, align, '800', 3);
   strongText(ctx, String(value), side === 'left' ? x + 14 : x - 14, y + 30, 58, HUD.ice, align, '700');
   label(ctx, unit, side === 'left' ? x + 170 : x - 170, y + 32, 18, 'rgba(168, 236, 255, 0.78)', align, '800', 2);
@@ -309,12 +309,14 @@ function toast(ctx, message, alpha) {
   if (!message || alpha <= 0.01) return;
   ctx.save();
   ctx.globalAlpha = alpha;
-  ctx.font = font(30, '800');
-  ctx.textAlign = 'center';
+  // Under the sortie panel, so a score call-out never sits over the target ring in the view.
+  const size = message.length > 28 ? 17 : 22;
+  ctx.font = font(size, '800');
+  ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  const width = ctx.measureText(message).width + 56;
-  glassPanel(ctx, W / 2 - width / 2, 128, width, 52, 0.62);
-  glowText(ctx, message, W / 2, 155, 28, HUD.gold, 'center', '800', 14);
+  const width = Math.min(660, ctx.measureText(message).width + 36);
+  glassPanel(ctx, 30, 114, width, 40, 0.8);
+  glowText(ctx, message, 46, 135, size, HUD.gold, 'left', '800', 12);
   ctx.restore();
 }
 
@@ -477,22 +479,23 @@ function routeMap(ctx, map) {
 }
 
 /** A warm screen-space bloom around the sun: the one piece of light the 2-D layer can add for free. */
-function sunBloom(ctx, sun) {
+function sunBloom(ctx, sun, strength = 1) {
   if (!sun || !sun.inside) return;
   const radius = Math.hypot(W, H) * 0.42;
+  const a = (v) => (v * strength).toFixed(3);
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   const wide = ctx.createRadialGradient(sun.x, sun.y, 0, sun.x, sun.y, radius);
-  wide.addColorStop(0, 'rgba(255, 214, 156, 0.30)');
-  wide.addColorStop(0.25, 'rgba(255, 176, 120, 0.12)');
-  wide.addColorStop(0.6, 'rgba(255, 150, 100, 0.035)');
+  wide.addColorStop(0, `rgba(255, 214, 156, ${a(0.3)})`);
+  wide.addColorStop(0.25, `rgba(255, 176, 120, ${a(0.12)})`);
+  wide.addColorStop(0.6, `rgba(255, 150, 100, ${a(0.035)})`);
   wide.addColorStop(1, 'rgba(255, 140, 90, 0)');
   ctx.fillStyle = wide;
   ctx.fillRect(0, 0, W, H);
   // A horizontal filament across the glare, as a lens makes.
   const streak = ctx.createLinearGradient(sun.x - radius, 0, sun.x + radius, 0);
   streak.addColorStop(0, 'rgba(255, 200, 150, 0)');
-  streak.addColorStop(0.5, 'rgba(255, 214, 168, 0.14)');
+  streak.addColorStop(0.5, `rgba(255, 214, 168, ${a(0.14)})`);
   streak.addColorStop(1, 'rgba(255, 200, 150, 0)');
   ctx.fillStyle = streak;
   ctx.fillRect(sun.x - radius, sun.y - 2.5, radius * 2, 5);
@@ -554,10 +557,10 @@ function drawTitle(ctx, view) {
   ctx.restore();
 
   label(ctx, 'SELECT A SORTIE', 52, 372, 12, HUD.dim, 'left', '800', 3);
-  const cardY = 388;
-  const cardH = 52;
+  const cardY = 382;
+  const cardH = 46;
   SORTIES.forEach((sortie, index) => {
-    const y = cardY + index * (cardH + 6);
+    const y = cardY + index * (cardH + 4);
     const selected = index === view.selectedSortie;
     ctx.save();
     roundRect(ctx, 48, y, 520, cardH, 6);
@@ -567,15 +570,16 @@ function drawTitle(ctx, view) {
     ctx.lineWidth = selected ? 2 : 1.2;
     ctx.stroke();
     ctx.restore();
-    label(ctx, sortie.code, 68, y + 17, 13, selected ? HUD.amber : HUD.dim, 'left', '800', 2);
-    label(ctx, sortie.name, 102, y + 17, 18, selected ? HUD.ice : 'rgba(232, 251, 255, 0.72)', 'left', '800', 1);
-    label(ctx, `${sortie.rings} gates · ${Math.round(sortie.seconds / 60)} min · wind ${sortie.wind.speed} m/s`, 552, y + 17, 12, HUD.dim, 'right', '600', 0.5);
+    label(ctx, sortie.code, 68, y + 16, 13, selected ? HUD.amber : HUD.dim, 'left', '800', 2);
+    label(ctx, sortie.name, 102, y + 16, 18, selected ? HUD.ice : 'rgba(232, 251, 255, 0.72)', 'left', '800', 1);
+    const approachRing = sortie.id !== 'ridge-sprint' && sortie.id !== 'night-beacon' ? 1 : 0;
+    label(ctx, `${sortie.rings + approachRing} gates · ${Math.round(sortie.seconds / 60)} min · wind ${sortie.wind.speed} m/s`, 552, y + 16, 12, HUD.dim, 'right', '600', 0.5);
     ctx.save();
     ctx.font = font(12, '400');
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = selected ? 'rgba(255, 226, 164, 0.95)' : 'rgba(168, 236, 255, 0.62)';
-    ctx.fillText(sortie.brief, 102, y + 37);
+    ctx.fillText(sortie.brief, 102, y + 33);
     ctx.restore();
   });
 
@@ -640,7 +644,7 @@ function drawComplete(ctx, view) {
   cols.forEach(([name, value], index) => {
     const col = index % 3;
     const row = Math.floor(index / 3);
-    const cx = x + 120 + col * 200;
+    const cx = x + 104 + col * 186;
     const cy = y + 282 + row * 62;
     label(ctx, name, cx, cy, 12, 'rgba(168, 236, 255, 0.82)', 'left', '800', 2);
     ctx.save();
@@ -652,8 +656,8 @@ function drawComplete(ctx, view) {
     ctx.restore();
   });
 
-  glassPanel(ctx, x + w - 236, y + 264, 196, 118, 0.5);
-  label(ctx, 'SORTIE SCORE', x + w - 224, y + 284, 11, HUD.dim, 'left', '800', 2);
+  glassPanel(ctx, x + w - 230, y + 264, 196, 118, 0.5);
+  label(ctx, 'SORTIE SCORE', x + w - 218, y + 284, 11, HUD.dim, 'left', '800', 2);
   ctx.save();
   ctx.font = font(48, '800');
   ctx.textAlign = 'right';
@@ -661,9 +665,9 @@ function drawComplete(ctx, view) {
   ctx.shadowColor = HUD.amber;
   ctx.shadowBlur = 16;
   ctx.fillStyle = HUD.gold;
-  ctx.fillText(result.score.toLocaleString('en-US'), x + w - 52, y + 326);
+  ctx.fillText(result.score.toLocaleString('en-US'), x + w - 46, y + 326);
   ctx.restore();
-  label(ctx, result.dropLine, x + w - 224, y + 360, 12, HUD.cyan, 'left', '600', 0.5);
+  label(ctx, result.dropLine, x + w - 218, y + 360, 12, HUD.cyan, 'left', '600', 0.5);
 
   label(ctx, 'R  FLY AGAIN      N  NEXT SORTIE      1–5  MISSION SELECT', mid, y + h - 30, 14, 'rgba(232, 251, 255, 0.85)', 'center', '700', 1.5);
 }
@@ -758,7 +762,8 @@ export function createHud(canvas) {
         return;
       }
       const { mission, progress, flight } = view;
-      sunBloom(ctx, view.sunScreen);
+      // Through the windscreen the glass dims the bloom, so the runway stays crisp.
+      sunBloom(ctx, view.sunScreen, view.cameraMode === 'cockpit' ? 0.45 : 1);
       gateProgress(ctx, mission, progress);
       scorePanel(ctx, progress, view.timeLeft);
       headingTape(ctx, deg(flight.heading), true);

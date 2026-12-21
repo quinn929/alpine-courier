@@ -1,13 +1,12 @@
-// The deterministic screenshot scenes behind ?shot=flight|cockpit|title|complete|crash&seed=1.
-// Each one loads a real sortie, then places the aeroplane, the camera, the rival and the gates at
-// exact world coordinates, so the same seed always frames the same shot: the cover with the sun, a
-// lit gate, the rival and the runway in one frame; the cockpit on short final with the ILS alive;
-// the title screen on the runway; a touchdown card and a crash card.
+// The deterministic screenshot scenes behind ?shot=flight|cockpit|drop|title|complete|crash&seed=1.
+// Every scene loads a real sortie and flies it through the game's own state: the gates sit on their
+// real route, the rival (when the sortie has one) rides its real curve, the score is the sum the
+// gate rules give, the mail is released by tryDrop() and falls through the real drop update, and
+// the touchdown card is settled by completeSortie(). Nothing is posed or invented for the camera.
 
 import * as THREE from 'three';
 import { CAMERA, RUNWAY } from './config.js';
 import { terrainHeight } from './terrain.js';
-import { CAMP } from './missions.js';
 import { forwardVector, rightVector, upVector } from './physics.js';
 
 const tmpForward = new THREE.Vector3();
@@ -31,32 +30,34 @@ function placeFlight(game, spec) {
   flight.crashed = Boolean(spec.crashed);
   flight.altitude = spec.y;
   flight.agl = spec.y - terrainHeight(spec.x, spec.z);
-  game.lastCtrl = { pitch: spec.ctrlPitch ?? 0.05, roll: spec.ctrlRoll ?? 0, yaw: 0, throttleDelta: 0 };
+  game.lastCtrl = { pitch: spec.ctrlPitch ?? 0, roll: spec.ctrlRoll ?? 0, yaw: 0, throttleDelta: 0 };
 }
 
-/** Move a gate and stand it square across the new heading (used to frame the cover). */
-function placeGate(game, index, position, normal) {
-  const ring = game.mission.rings[index];
-  if (!ring) return;
-  ring.position.set(position.x, position.y, position.z);
-  ring.normal.copy(normal).normalize();
-  const mesh = ring.group;
-  if (mesh) {
-    mesh.position.copy(ring.position);
-    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), ring.normal);
+/**
+ * Fly a list of gates through the same scoring rule the simulation uses in main.js
+ * ('bull' = inside the bullseye ring, 'centre' = through the inner 70 %, 'edge' = the rim).
+ */
+function flyGates(progress, kinds) {
+  for (const kind of kinds) {
+    const bull = kind === 'bull';
+    const centre = bull || kind === 'centre';
+    if (bull) {
+      progress.chain = Math.min(5, progress.chain + 1);
+      progress.bullseye += 1;
+    } else if (!centre) {
+      progress.chain = 1;
+    }
+    const gain = Math.round((bull ? 900 : 450) * (1 + (progress.chain - 1) * 0.35));
+    progress.score += gain;
+    progress.passed += 1;
+    progress.lastGain = gain;
+    progress.lastBull = bull;
   }
+  return progress;
 }
 
-function poseRival(game, spec) {
-  const state = game.rivalState;
-  state.active = true;
-  state.frozen = true;
-  state.pose = {
-    position: new THREE.Vector3(spec.x, spec.y, spec.z),
-    heading: (spec.heading * Math.PI) / 180,
-    bank: spec.bank ?? 0.16,
-    pitch: spec.pitch ?? 0.03,
-  };
+function freshProgress() {
+  return { passed: 0, score: 0, chain: 1, bullseye: 0, dropDone: false, dropScore: 0, dropDistance: null };
 }
 
 function cameraPose(game, position, target, fov = CAMERA.fovChase, frame = null) {
@@ -90,59 +91,131 @@ function clearMessage(game) {
   game.hintAlpha = 0;
 }
 
-/** Frame the cover from behind and to the right, so the bank, the wing and the panel all read. */
+/**
+ * The cover: PASS RUN on its real final leg, two hundred metres short of the approach gate that
+ * belongs to the route. Six bullseyes have been flown (that is the 11,070 on the score panel), the
+ * sun sits to the right of the ring, and the lit runway runs away through it.
+ */
 function coverShot(game) {
   game.loadSortie(0, { keepMode: true });
   game.mode = 'fly';
   game.cameraMode = 'chase';
-  game.cameraOffset = { back: 17, up: 5.0, side: 7.2 };
-  game.progress = { passed: 2, score: 4850, chain: 3, bullseye: 2, dropDone: false, dropScore: 0, dropDistance: null };
-  game.timeLeft = 268;
-  game.elapsed = 132;
-
-  const plane = { x: -14, y: RUNWAY.elevation + 35, z: -740, heading: 183, bank: -0.3, pitch: 0.03, speed: 62, throttle: 0.55, fuel: 58, hull: 93, g: 1.8 };
+  game.rig.setMode('chase');
+  game.cameraOffset = { back: 17.5, up: 6.2, side: 6.8 };
+  const progress = flyGates(freshProgress(), ['bull', 'bull', 'bull', 'bull', 'bull', 'bull']);
+  game.progress = progress;
+  for (let i = 0; i < progress.passed; i += 1) game.mission.rings[i].passed = true;
+  const gate = game.mission.rings[progress.passed];
+  const plane = {
+    x: gate.position.x,
+    y: gate.position.y - 12,
+    z: gate.position.z - 265,
+    heading: 180,
+    bank: -0.28,
+    pitch: -0.01,
+    speed: 64,
+    throttle: 0.6,
+    fuel: 63,
+    hull: 96,
+    g: 1.5,
+    vs: -1.2,
+  };
   placeFlight(game, plane);
-  // The next gate hangs over the threshold: the runway and its approach lights run through it.
-  for (let i = 0; i < 2; i += 1) if (game.mission.rings[i]) game.mission.rings[i].passed = true;
-  placeGate(game, 2, new THREE.Vector3(0, RUNWAY.elevation + 50, -520), new THREE.Vector3(0, 0, 1));
-  // A second, cooler gate waits far down the centreline, so the course reads as a run of gates.
-  placeGate(game, 3, new THREE.Vector3(0, RUNWAY.elevation + 122, 60), new THREE.Vector3(0, 0, 1));
-  poseRival(game, { x: 12, y: RUNWAY.elevation + 41, z: -664, heading: 179, bank: 0.34, pitch: 0.06 });
-  chasePose(game, { back: 17.5, up: 6.0, side: 6.8, fov: 58, frame: { x: -0.27, y: -0.23 }, aim: 30, aimUp: -2.5 });
+  game.timeLeft = 212;
+  game.elapsed = 208;
+  chasePose(game, { back: 17.5, up: 6.2, side: 6.8, fov: 58, frame: { x: -0.28, y: -0.24 }, aim: 30, aimUp: -2.5 });
   clearMessage(game);
-  game.toast('BULLSEYE  +1,215');
+  game.toast(`BULLSEYE  +${progress.lastGain.toLocaleString('en-US')}`);
   game.messageAge = 0.4;
   return true;
 }
 
+/**
+ * The cockpit: CROSSWIND STRIP on short final for runway 18, every gate of the route already
+ * flown (the last was the approach ring), crab into the 17 m/s crosswind, flaps full, the full
+ * threshold, centreline and approach lights in the windscreen and the ILS needles alive.
+ */
 function cockpitShot(game) {
   game.loadSortie(2, { keepMode: true });
   game.mode = 'fly';
   game.cameraMode = 'cockpit';
   game.cameraOffset = null;
   game.cameraPose = null;
-  game.progress = { passed: 3, score: 3120, chain: 2, bullseye: 1, dropDone: false, dropScore: 0, dropDistance: null };
-  game.timeLeft = 71;
-  game.elapsed = 289;
+  game.rig.setMode('cockpit');
+  const progress = flyGates(freshProgress(), ['bull', 'bull', 'bull', 'bull']);
+  game.progress = progress;
+  for (const ring of game.mission.rings) ring.passed = true;
   const plane = {
-    x: 1,
-    y: RUNWAY.elevation + 26,
-    z: -860,
-    heading: 187,
-    pitch: -0.03,
-    bank: 0.02,
-    speed: 46,
+    x: -2,
+    y: RUNWAY.elevation + 12,
+    z: -600,
+    heading: 183,
+    pitch: -0.035,
+    bank: 0.03,
+    speed: 45,
     throttle: 0.4,
     flap: 1,
     fuel: 43,
     hull: 96,
     vs: -2.3,
+    g: 1.1,
   };
   placeFlight(game, plane);
-  placeGate(game, 3, new THREE.Vector3(0, RUNWAY.elevation + 46, -660), new THREE.Vector3(0, 0, 1));
+  game.timeLeft = 84;
+  game.elapsed = 236;
   clearMessage(game);
-  game.toast('ILS 18  ·  GLIDEPATH');
+  game.toast('ALL GATES FLOWN — CLEARED TO LAND');
   game.messageAge = 0.5;
+  return true;
+}
+
+/**
+ * The drop: GLACIER DROP after the four route gates, lined up on the glacier camp. The mail sack
+ * leaves the aircraft through tryDrop() and falls for five seconds of the real simulation (the
+ * same effects.drop.update the loop runs) in the 250°/6 wind, so at the moment of the shot the
+ * parachute is drifting onto the pad under the aircraft.
+ */
+function dropShot(game) {
+  game.loadSortie(1, { keepMode: true });
+  game.mode = 'fly';
+  game.cameraMode = 'chase';
+  game.cameraOffset = null;
+  game.cameraPose = null;
+  game.rig.setMode('chase');
+  const progress = flyGates(freshProgress(), ['bull', 'bull', 'bull', 'bull']);
+  game.progress = progress;
+  for (let i = 0; i < progress.passed; i += 1) game.mission.rings[i].passed = true;
+  const camp = game.missionWorld.campPosition;
+  const heading = 20;
+  const rad = (heading * Math.PI) / 180;
+  // Release a hundred metres short of the pad, ninety-three metres above it.
+  const plane = {
+    x: camp.x - Math.sin(rad) * 100,
+    y: camp.y + 93,
+    z: camp.z + Math.cos(rad) * 100,
+    heading,
+    pitch: 0,
+    bank: 0,
+    speed: 62,
+    throttle: 0.55,
+    fuel: 68,
+    hull: 94,
+    g: 1.2,
+    vs: 0,
+  };
+  placeFlight(game, plane);
+  game.timeLeft = 402;
+  game.elapsed = 76;
+  clearMessage(game);
+  game.tryDrop();
+  game.simulate(5.0, { pitch: 0.02, roll: 0, throttleDelta: 0 });
+  cameraPose(
+    game,
+    new THREE.Vector3(camp.x + 17, camp.y + 30, camp.z + 82),
+    new THREE.Vector3(camp.x - 5, camp.y + 17, camp.z - 7),
+    55,
+    null,
+  );
   return true;
 }
 
@@ -150,7 +223,7 @@ function titleShot(game) {
   game.loadSortie(0, { keepMode: true });
   game.mode = 'title';
   game.cameraMode = 'chase';
-  game.progress = { passed: 0, score: 0, chain: 1, bullseye: 0, dropDone: false, dropScore: 0, dropDistance: null };
+  game.progress = freshProgress();
   const plane = { x: 0, y: RUNWAY.elevation + 1.2, z: -120, heading: 200, speed: 0, throttle: 0.12, onGround: true, fuel: 100, hull: 100, g: 1 };
   placeFlight(game, plane);
   game.rivalState.active = false;
@@ -166,31 +239,24 @@ function titleShot(game) {
   return true;
 }
 
+/**
+ * The touchdown card, settled by the real completeSortie(): three bullseyes and four centres
+ * (8,282 gate points), 37 % fuel, 92 % hull and a -142 fpm arrival pay 1,747 more for 10,029 and
+ * an S grade. Kept beside the gameplay shots for the title screen and for ?shot=complete.
+ */
 function completeShot(game) {
   game.loadSortie(0, { keepMode: true });
-  game.mode = 'complete';
+  game.mode = 'fly';
   game.cameraMode = 'chase';
+  game.cameraOffset = null;
+  game.cameraPose = null;
+  game.rig.setMode('chase');
+  const progress = flyGates(freshProgress(), ['bull', 'bull', 'bull', 'centre', 'centre', 'centre', 'centre']);
+  game.progress = progress;
+  for (const ring of game.mission.rings) ring.passed = true;
   const plane = { x: 1.5, y: RUNWAY.elevation + 1.2, z: 128, heading: 178, speed: 0, throttle: 0.05, onGround: true, fuel: 37, hull: 92, g: 1, flap: 1 };
   placeFlight(game, plane);
-  game.progress = { passed: 7, score: 5120, chain: 4, bullseye: 3, dropDone: false, dropScore: 0, dropDistance: null };
   game.elapsed = 252;
-  game.result = {
-    code: '01',
-    name: 'PASS RUN',
-    score: 6372,
-    grade: 'A',
-    fpm: -142,
-    rings: 7,
-    ringsTotal: 7,
-    bullseye: 3,
-    fuel: 37,
-    hull: 92,
-    time: '4:12',
-    summary: 'A greaser onto the numbers: the mail is in and the skis never complained.',
-    dropLine: 'Kessel Pass strip · Runway 18',
-  };
-  for (const ring of game.mission.rings) ring.passed = true;
-  game.rivalState.active = false;
   cameraPose(
     game,
     new THREE.Vector3(-10.5, RUNWAY.elevation + 2.8, 96),
@@ -199,6 +265,7 @@ function completeShot(game) {
     { point: game.flight.position.clone(), x: -0.6, y: -0.02 },
   );
   clearMessage(game);
+  game.completeSortie({ fpm: -142 });
   return true;
 }
 
@@ -208,20 +275,21 @@ function crashShot(game) {
   const ground = terrainHeight(site.x, site.z);
   const plane = { x: site.x, y: ground + 1.2, z: site.z, heading: 42, bank: 0.85, pitch: -0.35, speed: 0, throttle: 0, fuel: 18, hull: 0, g: 1, crashed: true };
   placeFlight(game, plane);
-  for (let i = 0; i < 3; i += 1) {
+  const progress = flyGates(freshProgress(), ['bull', 'centre', 'centre']);
+  game.progress = progress;
+  for (let i = 0; i < progress.passed; i += 1) {
     if (game.mission.rings[i]) game.mission.rings[i].passed = true;
   }
-  game.progress = { passed: 3, score: 3105, chain: 2, bullseye: 1, dropDone: false, dropScore: 0, dropDistance: null };
   game.elapsed = 168;
   game.mode = 'crash';
   game.crashAt = new THREE.Vector3(site.x, ground + 2, site.z);
   game.result = {
-    code: '01',
-    name: 'PASS RUN',
+    code: game.mission.def.code,
+    name: game.mission.def.name,
     reason: 'The ridge came up faster than the altimeter did.',
     fpm: 686,
-    rings: 3,
-    ringsTotal: 7,
+    rings: progress.passed,
+    ringsTotal: game.mission.rings.length,
     hull: 0,
   };
   game.effects.crash(game.crashAt);
@@ -245,6 +313,9 @@ export function applyShot(name, game) {
       return coverShot(game);
     case 'cockpit':
       return cockpitShot(game);
+    case 'drop':
+    case 'camp':
+      return dropShot(game);
     case 'title':
       return titleShot(game);
     case 'complete':
@@ -252,12 +323,6 @@ export function applyShot(name, game) {
       return completeShot(game);
     case 'crash':
       return crashShot(game);
-    case 'camp':
-      game.loadSortie(1, { keepMode: true });
-      game.mode = 'fly';
-      placeFlight(game, { x: CAMP.x + 240, y: terrainHeight(CAMP.x + 240, CAMP.z + 420) + 190, z: CAMP.z + 420, heading: 250, speed: 62, throttle: 0.6 });
-      clearMessage(game);
-      return true;
     default:
       return false;
   }
