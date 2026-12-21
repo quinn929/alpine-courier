@@ -100,15 +100,15 @@ function coverShot(game) {
   game.timeLeft = 268;
   game.elapsed = 132;
 
-  const plane = { x: -15, y: RUNWAY.elevation + 37, z: -780, heading: 183, bank: -0.3, pitch: 0.03, speed: 62, throttle: 0.55, fuel: 58, hull: 93, g: 1.8 };
+  const plane = { x: -14, y: RUNWAY.elevation + 35, z: -740, heading: 183, bank: -0.3, pitch: 0.03, speed: 62, throttle: 0.55, fuel: 58, hull: 93, g: 1.8 };
   placeFlight(game, plane);
   // The next gate hangs over the threshold: the runway and its approach lights run through it.
   for (let i = 0; i < 2; i += 1) if (game.mission.rings[i]) game.mission.rings[i].passed = true;
   placeGate(game, 2, new THREE.Vector3(0, RUNWAY.elevation + 50, -520), new THREE.Vector3(0, 0, 1));
   // A second, cooler gate waits far down the centreline, so the course reads as a run of gates.
   placeGate(game, 3, new THREE.Vector3(0, RUNWAY.elevation + 122, 60), new THREE.Vector3(0, 0, 1));
-  poseRival(game, { x: 22, y: RUNWAY.elevation + 46, z: -600, heading: 181, bank: 0.24, pitch: 0.04 });
-  chasePose(game, { back: 21, up: 7.2, side: 8.2, fov: 58, frame: { x: -0.3, y: -0.24 }, aim: 34, aimUp: -3.5 });
+  poseRival(game, { x: 20, y: RUNWAY.elevation + 45, z: -596, heading: 181, bank: 0.24, pitch: 0.04 });
+  chasePose(game, { back: 17.5, up: 6.0, side: 6.8, fov: 58, frame: { x: -0.27, y: -0.23 }, aim: 30, aimUp: -2.5 });
   clearMessage(game);
   game.toast('BULLSEYE  +1,215');
   game.messageAge = 0.4;

@@ -58,8 +58,8 @@ function bezel(ctx, cx, cy, r) {
   const gradient = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.4, r * 0.1, cx, cy, r * 1.05);
   gradient.addColorStop(0, '#20272f');
   gradient.addColorStop(1, '#0a0f14');
-  circle(ctx, cx, cy, r, gradient, '#3d4a55', 3);
-  circle(ctx, cx, cy, r * 0.975, null, 'rgba(159, 232, 255, 0.28)', 1);
+  circle(ctx, cx, cy, r, gradient, '#5f7280', 3);
+  circle(ctx, cx, cy, r * 0.975, null, 'rgba(159, 232, 255, 0.45)', 1);
 }
 
 function airspeed(ctx, cx, cy, r, knots) {
@@ -301,10 +301,16 @@ function drawPanel(canvas, view) {
 
   // The panel face: a dark, slightly worn metal with a lit top edge.
   const base = ctx.createLinearGradient(0, 0, 0, PANEL_H);
-  base.addColorStop(0, '#232e39');
-  base.addColorStop(0.5, '#1a232d');
-  base.addColorStop(1, '#121a22');
+  base.addColorStop(0, '#31404d');
+  base.addColorStop(0.5, '#24303b');
+  base.addColorStop(1, '#161f28');
   ctx.fillStyle = base;
+  ctx.fillRect(0, 0, PANEL_W, PANEL_H);
+  // A warm glow behind the gauge row, as if the instrument lighting bleeds into the panel.
+  const backlight = ctx.createRadialGradient(PANEL_W * 0.52, 210, 40, PANEL_W * 0.52, 210, PANEL_W * 0.42);
+  backlight.addColorStop(0, 'rgba(255, 196, 107, 0.10)');
+  backlight.addColorStop(1, 'rgba(255, 196, 107, 0)');
+  ctx.fillStyle = backlight;
   ctx.fillRect(0, 0, PANEL_W, PANEL_H);
   for (let i = 0; i < 280; i += 1) {
     const x = (i * 97) % PANEL_W;
@@ -486,11 +492,11 @@ export function createCockpit(camera) {
   texture.minFilter = THREE.LinearFilter;
   texture.magFilter = THREE.LinearFilter;
   const face = new THREE.Mesh(
-    new THREE.PlaneGeometry(1.12, 0.416),
+    new THREE.PlaneGeometry(1.26, 0.468),
     new THREE.MeshBasicMaterial({ map: texture, toneMapped: false }),
   );
   face.name = 'InstrumentPanel';
-  face.position.set(0, -0.45, -0.9);
+  face.position.set(0, -0.47, -0.88);
   face.rotation.x = 0.1;
 
   const shell = buildShell();

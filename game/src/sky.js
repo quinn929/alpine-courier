@@ -83,6 +83,26 @@ function buildClouds() {
     sprite.scale.set(1400, 240, 1);
     group.add(sprite);
   }
+  // A lit bank around the low sun, so the dusk sky carries structure above the peaks.
+  const rand3 = mulberry32(6301);
+  for (let i = 0; i < 7; i += 1) {
+    const az = ((196 + (i - 3) * 12) * Math.PI) / 180;
+    const radius = 3300 + rand3() * 1800;
+    const sprite = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: lit,
+        transparent: true,
+        opacity: 0.3 + rand3() * 0.16,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        fog: false,
+      }),
+    );
+    sprite.position.set(Math.sin(az) * radius, 1280 + rand3() * 780, -Math.cos(az) * radius);
+    sprite.scale.set(1500 + rand3() * 1400, 240 + rand3() * 240, 1);
+    group.add(sprite);
+  }
+
   // Valley mist: low warm banks lying in the gorge below the strip, so the pass has depth.
   const rand2 = mulberry32(8811);
   for (let i = 0; i < 10; i += 1) {
@@ -169,7 +189,7 @@ export function buildSky(scene, renderer) {
   scene.add(fill);
   scene.add(new THREE.AmbientLight('#c8d8f0', 0.35));
   // A cool sky-bounce from behind the lens lifts the shaded side of the aeroplane and the north faces of the snow.
-  const rim = new THREE.DirectionalLight('#9cc2f4', 0.85);
+  const rim = new THREE.DirectionalLight('#9cc2f4', 1.05);
   rim.position.set(-1600, 1900, -2800);
   scene.add(rim);
 

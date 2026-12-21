@@ -517,19 +517,25 @@ function drawTitle(ctx, view) {
   gradient.addColorStop(1, 'rgba(4, 11, 20, 0.05)');
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, W, H);
+  // A warm lamp behind the masthead, so the menu is not a black column at thumbnail size.
+  const lamp = ctx.createRadialGradient(220, 160, 20, 220, 160, 520);
+  lamp.addColorStop(0, 'rgba(255, 176, 98, 0.16)');
+  lamp.addColorStop(1, 'rgba(255, 176, 98, 0)');
+  ctx.fillStyle = lamp;
+  ctx.fillRect(0, 0, W, H);
 
   label(ctx, 'MAKE.FUN  ·  BEST FLIGHT GAME', 52, 52, 12, 'rgba(168, 236, 255, 0.6)', 'left', '800', 3);
   ctx.save();
-  ctx.font = font(76, '800');
+  ctx.font = font(84, '800');
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = HUD.ice;
-  ctx.shadowColor = 'rgba(160, 220, 255, 0.5)';
-  ctx.shadowBlur = 22;
-  ctx.fillText('ALPINE', 48, 128);
-  ctx.fillText('COURIER', 48, 200);
+  ctx.shadowColor = 'rgba(160, 220, 255, 0.55)';
+  ctx.shadowBlur = 24;
+  ctx.fillText('ALPINE', 48, 126);
+  ctx.fillText('COURIER', 48, 202);
   ctx.restore();
-  label(ctx, 'H I G H   P A S S   R U N', 52, 252, 20, HUD.amber, 'left', '800', 3);
+  label(ctx, 'H I G H   P A S S   R U N', 52, 254, 21, HUD.amber, 'left', '800', 3);
   ctx.save();
   ctx.strokeStyle = 'rgba(168, 236, 255, 0.28)';
   ctx.lineWidth = 1.4;
@@ -555,9 +561,9 @@ function drawTitle(ctx, view) {
     const selected = index === view.selectedSortie;
     ctx.save();
     roundRect(ctx, 48, y, 520, cardH, 6);
-    ctx.fillStyle = selected ? 'rgba(255, 196, 107, 0.14)' : 'rgba(6, 16, 26, 0.52)';
+    ctx.fillStyle = selected ? 'rgba(255, 196, 107, 0.18)' : 'rgba(10, 22, 34, 0.66)';
     ctx.fill();
-    ctx.strokeStyle = selected ? HUD.amber : 'rgba(168, 236, 255, 0.2)';
+    ctx.strokeStyle = selected ? HUD.amber : 'rgba(168, 236, 255, 0.3)';
     ctx.lineWidth = selected ? 2 : 1.2;
     ctx.stroke();
     ctx.restore();
@@ -568,7 +574,7 @@ function drawTitle(ctx, view) {
     ctx.font = font(12, '400');
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = selected ? 'rgba(255, 226, 164, 0.9)' : 'rgba(168, 236, 255, 0.5)';
+    ctx.fillStyle = selected ? 'rgba(255, 226, 164, 0.95)' : 'rgba(168, 236, 255, 0.62)';
     ctx.fillText(sortie.brief, 102, y + 37);
     ctx.restore();
   });
