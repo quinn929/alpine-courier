@@ -73,12 +73,13 @@ itself is plain ES modules. Nothing is installed and nothing is fetched at run t
 | `audio.js` | Web Audio engine, wind, chimes, stall horn, touchdown and crash |
 | `shots.js` | the deterministic `?shot=` scenes behind `screenshots/` |
 
-The three screenshots are real renders of the game's own code, taken at 1280 × 720 through
+The four screenshots are real renders of the game's own code, taken at 1280 × 720 through
 headless Chrome from real sortie states: the cover (`?shot=flight`, PASS RUN on its approach leg
 to the final gate), the crosswind cockpit approach (`?shot=cockpit`, CROSSWIND STRIP on short
-final for runway 18) and the glacier drop (`?shot=drop`, GLACIER DROP with the mail sack under
-its parachute over the camp). `?shot=title|complete|crash` build the menu, touchdown and crash
-cards the same way (see `shots.json`).
+final for runway 18), the sortie menu (`?shot=title`) and the touchdown card settled by the
+game's own `completeSortie()` (`?shot=complete`). `?shot=drop` (the mail sack under its
+parachute over the glacier camp) and `?shot=crash` build the other two scenes the same way (see
+`shots.json`).
 
 ## Hand-in
 

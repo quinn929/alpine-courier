@@ -8,7 +8,11 @@
     "query": "?shot=cockpit&seed=1"
   },
   {
-    "name": "3-drop.jpg",
-    "query": "?shot=drop&seed=1"
+    "name": "3-title.jpg",
+    "query": "?shot=title&seed=1"
+  },
+  {
+    "name": "4-complete.jpg",
+    "query": "?shot=complete&seed=1"
   }
 ]
